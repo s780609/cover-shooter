@@ -4,7 +4,7 @@
 
 **<https://s780609.github.io/cover-shooter/>**
 
-工地機械失控了。你是工地保全，躲在護欄後面撐過五波，最後打倒失控巨械。
+工地機械失控了。你是兔耳西裝的工地保全，躲在護欄後面撐過五波，最後打倒失控巨械。
 
 ## 操作
 
@@ -127,6 +127,59 @@
 | `hitStopSeconds` | 打斷 Boss 時停頓幾秒 |
 | `slowMotionSeconds`、`slowMotionScale` | 停頓後慢動作幾秒、慢到幾倍速 |
 
+## 換角色
+
+主角是 `Assets/Resources/Characters/` 底下的一個資料夾，裡面只有圖片和一個設定檔。動作（探頭瞄準、後座力、縮回、換彈）由程式負責，所以換一組圖就能換角色，不用改程式。
+
+1. 把 [`Characters/bunny`](Assets/Resources/Characters/bunny) 複製成新資料夾，例如 `Characters/mychar`。名稱只能用英數字、`-` 和 `_`。
+2. 把裡面的 PNG 換成你的圖，檔名不能改。
+3. 修改資料夾裡的 `character.json`，填上每張圖的高度和對位點。
+4. 把 [`Assets/Resources/character.json`](Assets/Resources/character.json) 的 `use` 改成 `mychar`。
+
+存檔後會自動重新建置。想先看效果、不換掉現在的角色，可以跳過第 4 步，在網址後面加 `?character=mychar`。
+
+### 圖片檔名
+
+| 檔名 | 內容 | 畫的方向 | 對位點放在 | 沒有這張圖時 |
+|---|---|---|---|---|
+| `peek.png` | 探頭射擊時的身體，不含槍和彈匣 | 背對鏡頭站著 | 身體中間，位置自訂 | 不能省略 |
+| `duck.png` | 縮回掩體時的身體，不含槍、彈匣和靠近鏡頭的那隻手臂 | 側身蹲著，面向右 | 身體中間，位置自訂 | 用 `peek.png` |
+| `upper_arm.png` | 靠近鏡頭那隻手的上臂 | 垂直朝下 | 肩膀 | 不畫 |
+| `forearm.png` | 同一隻手的前臂和手掌 | 垂直朝下 | 手肘 | 不畫 |
+| `gun.png` | 槍，不含彈匣 | 槍口朝上 | 握把 | 不畫 |
+| `magazine.png` | 彈匣 | 插進槍的那一端朝上 | 彈匣中心 | 不畫 |
+
+- 都是透明背景的 PNG，像素大小不限；在遊戲裡多大由 `character.json` 的 `height` 決定。
+- 資料夾裡不能有其他檔名的 PNG，測試會擋下來，避免檔名打錯卻沒發現。
+- 只放 `peek.png` 也能玩：角色照樣探頭和縮回，只是看不到槍和換彈的手。
+
+### character.json
+
+長度單位是遊戲單位：整個畫面寬 16、高 9，預設角色站著大約高 3.4。位置的原點是身體圖片的對位點，x 往右、y 往上。角度是逆時針的度數。
+
+| 欄位 | 意思 |
+|---|---|
+| `scale` | 整個角色放大幾倍 |
+| `peek`、`duck`、`upperArm`、`forearm`、`gun`、`magazine` | 對應上面六張圖。`height` 是這張圖在遊戲裡的高度；`pivotX`、`pivotY` 是對位點在圖上的位置，0 到 1，從左下角算 |
+| `aimGrip` | 探頭時，槍的握把在 `peek.png` 身體上的位置 |
+| `restGrip` | 縮回時，槍的握把在 `duck.png` 身體上的位置 |
+| `restGunAngle`、`reloadGunAngle` | 縮回時和換彈時槍的角度；0 是槍口朝上，負數往右倒 |
+| `shoulder` | 縮回時，會動的那隻手的肩膀在 `duck.png` 身體上的位置 |
+| `upperArmLength`、`forearmLength` | 肩膀到手肘、手肘到手心的長度 |
+| `pouch` | 新彈匣從身上哪裡拿出來 |
+| `groundY` | 地面高度，丟掉的舊彈匣掉到這裡 |
+| `muzzle` | 槍口在 `gun.png` 上的位置，從握把算；子彈和槍口火光從這裡出來 |
+| `magazineWell` | 彈匣插在 `gun.png` 上的位置，從握把算 |
+| `supportHand` | 沒在換彈時，手扶在 `gun.png` 上的位置，從握把算 |
+
+換彈動作的順序寫在 [`ReloadMotion.cs`](Assets/Scripts/Core/ReloadMotion.cs)：槍傾斜、抽出舊彈匣丟掉、伸手到 `pouch` 拿新的、裝上拍緊、槍擺正。換彈要花多久是 `balance.json` 的 `reloadSeconds`。
+
+預設角色的六張圖是程式畫的，改了 [`Figures.cs`](Assets/Scripts/Art/Figures.cs) 裡的 `Player…` 之後要重新輸出：
+
+```bash
+dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters/bunny
+```
+
 ## 專案結構
 
 | 資料夾 | 內容 |
@@ -134,7 +187,8 @@
 | `Assets/Scripts/Core` | 遊戲規則，不依賴 Unity，可以用 `dotnet test` 測試 |
 | `Assets/Scripts/Art` | 用程式畫的造型和合成的音效，不依賴 Unity |
 | `Assets/Scripts/Game` | Unity 的畫面、輸入、介面、特效、聲音 |
-| `Assets/Editor` | 網頁版的建置程式 |
+| `Assets/Resources/Characters` | 可以抽換的主角：圖片和關節位置 |
+| `Assets/Editor` | 網頁版的建置程式、角色圖片的匯入設定 |
 | `Tests/Core.Tests` | 規則測試與自動試玩 |
 | `Tools` | 造型預覽、字型縮減 |
 
@@ -188,4 +242,4 @@ python3 Tools/build_font.py
 
 ## 素材
 
-造型和音效都由程式產生。字型是 [Noto Sans TC](https://fonts.google.com/noto/specimen/Noto+Sans+TC)，採 SIL Open Font License，授權內容在 [`OFL.txt`](Assets/Resources/Fonts/OFL.txt)。
+敵人、場景和音效都由程式產生；主角的圖片也是程式畫好再存成 PNG。字型是 [Noto Sans TC](https://fonts.google.com/noto/specimen/Noto+Sans+TC)，採 SIL Open Font License，授權內容在 [`OFL.txt`](Assets/Resources/Fonts/OFL.txt)。

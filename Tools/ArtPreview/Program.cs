@@ -8,13 +8,22 @@ using CoverShooter.Art;
 
 namespace CoverShooter.Tools
 {
-    /// <summary>把 Figures 裡的每個造型輸出成透明背景 PNG。用法：dotnet run --project Tools/ArtPreview -- 輸出資料夾</summary>
+    /// <summary>
+    /// 把 Figures 裡的每個造型輸出成透明背景 PNG。用法：dotnet run --project Tools/ArtPreview -- 輸出資料夾
+    /// 加上 --character 改成輸出主角的六張圖，檔名就是遊戲會讀的名稱：
+    /// dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters/bunny
+    /// </summary>
     internal static class Program
     {
         private const float PixelsPerUnit = 256f;
 
         private static void Main(string[] args)
         {
+            if (args.Length == 2 && args[0] == "--character")
+            {
+                ExportCharacter(args[1]);
+                return;
+            }
             string folder = args.Length > 0 ? args[0] : "Builds/ArtPreview";
             Directory.CreateDirectory(folder);
             foreach (MethodInfo method in typeof(Figures).GetMethods(BindingFlags.Public | BindingFlags.Static))
@@ -29,6 +38,24 @@ namespace CoverShooter.Tools
             }
             Save(folder, "Background", Scenery.Background(120f));
             Save(folder, "Vignette", Scenery.Vignette(16f));
+        }
+
+        private static void ExportCharacter(string folder)
+        {
+            const float pixelsPerUnit = 192f;
+            Directory.CreateDirectory(folder);
+            foreach ((string name, Drawing drawing) in new[]
+            {
+                ("peek", Figures.PlayerPeeking()), ("duck", Figures.PlayerDucking()),
+                ("upper_arm", Figures.PlayerUpperArm()), ("forearm", Figures.PlayerForearm()),
+                ("gun", Figures.PlayerGun()), ("magazine", Figures.PlayerMagazine()),
+            })
+            {
+                Bitmap bitmap = drawing.Render(pixelsPerUnit);
+                WritePng(Path.Combine(folder, name + ".png"), bitmap);
+                // 這三個數字要和 character.json 裡同一張圖的設定一致
+                Console.WriteLine($"{name,-10} height {bitmap.Height / pixelsPerUnit:0.####}  pivotX {bitmap.PivotX:0.####}  pivotY {bitmap.PivotY:0.####}");
+            }
         }
 
         private static void Save(string folder, string name, Bitmap bitmap)

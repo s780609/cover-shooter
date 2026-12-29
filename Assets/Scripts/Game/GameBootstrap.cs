@@ -33,10 +33,40 @@ namespace CoverShooter.Game
             // 會震動的東西放 World，介面放 Overlay
             Transform worldRoot = new GameObject("World").transform;
             Transform overlay = new GameObject("Overlay").transform;
-            world = new WorldView(worldRoot, balance);
+            world = new WorldView(worldRoot, balance, CharacterSkin.Load(ChosenCharacter()));
             hud = new Hud(overlay);
             effects = new Effects(balance.effects, worldRoot, overlay, world, hud);
             sfx = new Sfx(gameObject);
+        }
+
+        /// <summary>character.json 指定的角色；網址加上 ?character=名稱 可以臨時換一個來看。</summary>
+        private static string ChosenCharacter()
+        {
+            string name = FromUrl(Application.absoluteURL, "character");
+            if (name.Length == 0)
+            {
+                TextAsset json = Resources.Load<TextAsset>("character");
+                name = json == null ? "" : JsonUtility.FromJson<CharacterChoice>(json.text).use ?? "";
+            }
+            foreach (char c in name)
+            {
+                if (!char.IsLetterOrDigit(c) && c != '-' && c != '_')
+                    return CharacterSkin.Default;
+            }
+            return name.Length == 0 ? CharacterSkin.Default : name;
+        }
+
+        private static string FromUrl(string url, string key)
+        {
+            int query = (url ?? "").IndexOf('?');
+            if (query < 0)
+                return "";
+            foreach (string pair in url.Substring(query + 1).Split('&', '#'))
+            {
+                if (pair.StartsWith(key + "="))
+                    return pair.Substring(key.Length + 1);
+            }
+            return "";
         }
 
         private void Update()
