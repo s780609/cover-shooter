@@ -31,7 +31,10 @@ namespace CoverShooter.Game
         private readonly PressTracker presses = new PressTracker();
         private readonly List<HudButton> buttons = new List<HudButton>();
 
-        private readonly GameObject startScreen, fightScreen, chooseScreen, endScreen, portraitScreen, shade;
+        private readonly GameObject startScreen, fightScreen, chooseScreen, endScreen, shade;
+        private readonly RectTransform root;
+        private readonly List<Pin> pins = new List<Pin>();
+        private bool laidOut, portrait;
         private readonly Bar health, cover, bossHealth, bossBreak;
         private readonly Text ammo, ammoHint, wave, banner, endTitle, endDetail, soundLabel;
         private readonly GameObject bossPanel, breakPanel;
@@ -58,23 +61,26 @@ namespace CoverShooter.Game
             canvas.sortingOrder = CanvasOrder;
             // 文字用兩倍解析度產生，放大到全螢幕才清楚
             canvasObject.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 2f;
-            var root = (RectTransform)canvasObject.transform;
+            root = (RectTransform)canvasObject.transform;
             // 畫布剛建立時是螢幕模式，Unity 可能已經改過它的位置，要在切換後重設
             root.localPosition = Vector3.zero;
-            root.sizeDelta = new Vector2(ScreenLayout.GameWidth, ScreenLayout.GameHeight) * UnitsPerGameUnit;
             root.localScale = Vector3.one / UnitsPerGameUnit;
 
-            shade = NewImage("Shade", root, 0f, 0f, 1700f, 1000f, ShapeFactory.Square, new Color(0.03f, 0.05f, 0.1f, 0.8f)).gameObject;
+            shade = NewImage("Shade", root, 0f, 0f, 1700f, 1700f, ShapeFactory.Square, new Color(0.03f, 0.05f, 0.1f, 0.8f)).gameObject;
 
             // 戰鬥中的資訊
             fightScreen = NewGroup("Fight", root);
-            health = new Bar(this, fightScreen.transform, "生命", -585f, -365f, HealthColor);
-            cover = new Bar(this, fightScreen.transform, "掩體", -585f, -412f, CoverColor);
+            // 直式時手指多半在畫面下半部，所以資訊全部搬到上面牆壁的位置
+            Transform bars = Pinned(NewGroup("Bars", fightScreen.transform), 350f, 1055f).transform;
+            health = new Bar(this, bars, "生命", -585f, -365f, HealthColor);
+            cover = new Bar(this, bars, "掩體", -585f, -412f, CoverColor);
             wave = NewText("Wave", fightScreen.transform, -640f, 405f, 280f, 50f, 30, TextAnchor.MiddleLeft, TextColor);
-            ammo = NewText("Ammo", fightScreen.transform, 620f, -365f, 300f, 70f, 52, TextAnchor.MiddleRight, TextColor);
-            ammoHint = NewText("AmmoHint", fightScreen.transform, 570f, -412f, 400f, 40f, 24, TextAnchor.MiddleRight, MutedColor);
+            Pinned(wave.gameObject, -290f, 755f);
+            Transform ammoGroup = Pinned(NewGroup("Ammo", fightScreen.transform), -350f, 1055f).transform;
+            ammo = NewText("Ammo", ammoGroup, 620f, -365f, 300f, 70f, 52, TextAnchor.MiddleRight, TextColor);
+            ammoHint = NewText("AmmoHint", ammoGroup, 570f, -412f, 400f, 40f, 24, TextAnchor.MiddleRight, MutedColor);
 
-            bossPanel = NewGroup("Boss", fightScreen.transform);
+            bossPanel = Pinned(NewGroup("Boss", fightScreen.transform), 0f, 167f);
             NewText("Name", bossPanel.transform, 0f, 418f, 600f, 36f, 26, TextAnchor.MiddleCenter, TextColor).text = "失控巨械";
             bossHealth = new Bar(this, bossPanel.transform, 0f, 388f, 640f, 18f, DangerColor);
             breakPanel = NewGroup("Break", bossPanel.transform);
@@ -107,9 +113,12 @@ namespace CoverShooter.Game
 
             // 三選一
             chooseScreen = NewGroup("Choose", root);
-            NewText("Title", chooseScreen.transform, 0f, 330f, 1200f, 80f, 60, TextAnchor.MiddleCenter, TextColor).text = "選一個強化";
+            Text chooseTitle = NewText("Title", chooseScreen.transform, 0f, 330f, 1200f, 80f, 60, TextAnchor.MiddleCenter, TextColor);
+            chooseTitle.text = "選一個強化";
+            Pinned(chooseTitle.gameObject, 0f, 690f);
+            // 橫式三張並排，直式由上往下疊
             for (int i = 0; i < cards.Length; i++)
-                cards[i] = new Card(this, chooseScreen.transform, (i - 1) * 460f, HudAction.ChooseFirst + i);
+                cards[i] = new Card(this, chooseScreen.transform, (i - 1) * 460f, -30f - (i - 1) * 428f, HudAction.ChooseFirst + i);
 
             // 結束畫面
             endScreen = NewGroup("End", root);
@@ -124,11 +133,9 @@ namespace CoverShooter.Game
             sound.Label.color = TextColor;
             sound.Label.fontSize = 24;
             soundLabel = sound.Label;
+            Pinned(sound.Panel, 350f, 755f);
 
-            portraitScreen = NewGroup("Portrait", root);
-            NewImage("Back", portraitScreen.transform, 0f, 0f, 1700f, 1000f, ShapeFactory.Square, new Color(0.05f, 0.07f, 0.13f));
-            NewText("Text", portraitScreen.transform, 0f, 0f, 1500f, 200f, 120, TextAnchor.MiddleCenter, TextColor).text = "請把手機橫過來";
-            portraitScreen.SetActive(false);
+            SetPortrait(false);
         }
 
         /// <summary>手指是從按鈕上按下的，這段期間不能拿來射擊。</summary>
@@ -136,10 +143,36 @@ namespace CoverShooter.Game
 
         public void ResetPresses() => presses.Reset();
 
-        public void ShowPortrait(bool show)
+        /// <summary>手機直立時畫布換成 9 × 16，釘住的元件搬到直式的位置。</summary>
+        public void SetPortrait(bool value)
         {
-            if (portraitScreen.activeSelf != show)
-                portraitScreen.SetActive(show);
+            if (laidOut && portrait == value)
+                return;
+            laidOut = true;
+            portrait = value;
+            root.sizeDelta = (value ? new Vector2(9f, 16f) : new Vector2(16f, 9f)) * UnitsPerGameUnit;
+            foreach (Pin pin in pins)
+            {
+                pin.Rect.anchoredPosition = value ? pin.Portrait : pin.Landscape;
+                pin.Rect.localScale = Vector3.one * (value ? pin.PortraitScale : 1f);
+            }
+            // 版面換了，按到一半的按鈕不算
+            presses.Reset();
+        }
+
+        /// <summary>記下這個元件在直式時要放哪裡、縮放多少；橫式的位置就是它現在的位置。</summary>
+        private GameObject Pinned(GameObject item, float portraitX, float portraitY, float portraitScale = 1f)
+        {
+            var rect = (RectTransform)item.transform;
+            pins.Add(new Pin { Rect = rect, Landscape = rect.anchoredPosition, Portrait = new Vector2(portraitX, portraitY), PortraitScale = portraitScale });
+            return item;
+        }
+
+        private sealed class Pin
+        {
+            public RectTransform Rect;
+            public Vector2 Landscape, Portrait;
+            public float PortraitScale;
         }
 
         public void ShowSound(bool on) => soundLabel.text = on ? "音效 開" : "音效 關";
@@ -340,7 +373,6 @@ namespace CoverShooter.Game
         private sealed class HudButton
         {
             private readonly Image image;
-            private readonly Rect area;
             private Color color;
 
             public HudButton(Image image, Text label, HudAction action)
@@ -349,15 +381,20 @@ namespace CoverShooter.Game
                 Label = label;
                 Action = action;
                 color = image.color;
-                Vector2 size = image.rectTransform.sizeDelta / UnitsPerGameUnit;
-                area = new Rect(image.rectTransform.anchoredPosition / UnitsPerGameUnit - size / 2f, size);
             }
 
             public Text Label { get; }
             public HudAction Action { get; }
+            public GameObject Panel => image.gameObject;
             public bool IsVisible => image.gameObject.activeInHierarchy;
 
-            public bool Contains(Vector2 point) => area.Contains(point);
+            /// <summary>每次都照現在的位置算：直式和橫式的位置、大小不一樣。</summary>
+            public bool Contains(Vector2 point)
+            {
+                RectTransform rect = image.rectTransform;
+                Vector2 size = rect.sizeDelta * (rect.localScale.x / UnitsPerGameUnit);
+                return new Rect(rect.anchoredPosition / UnitsPerGameUnit - size / 2f, size).Contains(point);
+            }
 
             public void SetColor(Color value) => color = value;
 
@@ -372,7 +409,7 @@ namespace CoverShooter.Game
             public void ShowState(bool hovered, bool pressed)
             {
                 image.color = pressed ? Color.Lerp(color, Color.black, 0.2f) : hovered ? Color.Lerp(color, Color.white, 0.15f) : color;
-                image.rectTransform.localScale = Vector3.one * (pressed ? 0.97f : 1f);
+                // 縮放留給版面用（直式的牌比較小），按下去只變暗
             }
         }
 
@@ -383,9 +420,10 @@ namespace CoverShooter.Game
             private readonly Text title, description;
             private string shownId;
 
-            public Card(Hud hud, Transform parent, float x, HudAction action)
+            public Card(Hud hud, Transform parent, float x, float portraitY, HudAction action)
             {
                 HudButton button = hud.NewButton("Card", parent, x, -20f, 410f, 480f, "", action);
+                hud.Pinned(button.Panel, 0f, portraitY, 0.85f);
                 button.SetColor(PanelColor);
                 Sprite front = ThemeArt.Get(ThemeImages.CardFront);
                 if (front != null)

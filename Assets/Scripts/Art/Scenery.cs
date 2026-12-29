@@ -7,54 +7,61 @@ namespace CoverShooter.Art
     {
         private const float HalfWidth = 8f;
         private const float HalfHeight = 4.5f;
-        private const float Horizon = 2.1f;
 
-        /// <summary>入夜的工地：天空、大樓剪影、塔式起重機、有透視線的地面。</summary>
-        public static Bitmap Background(float pixelsPerUnit)
+        /// <summary>入夜的工地：天空、大樓剪影、塔式起重機、有透視線的地面。橫式 16 × 9，直式 9 × 16。</summary>
+        public static Bitmap Background(float pixelsPerUnit, bool portrait = false)
         {
+            // 直式：左右收窄、地平線在由上往下四分之一的地方
+            float halfWidth = portrait ? HalfHeight : HalfWidth, halfHeight = portrait ? HalfWidth : HalfHeight;
+            float horizon = portrait ? 4f : 2.1f, narrow = halfWidth / HalfWidth;
             Rgb far = Rgb.Hex(0x27365c);
             Rgb near = Rgb.Hex(0x1b2645);
             Rgb window = Rgb.Hex(0xf0c36a);
             Rgb seam = Rgb.Hex(0x46547a);
-            var d = new Drawing(-HalfWidth, -HalfHeight, HalfWidth, HalfHeight, 0f);
+            var d = new Drawing(-halfWidth, -halfHeight, halfWidth, halfHeight, 0f);
 
             // 月亮
             Rgb moon = Rgb.Hex(0xefe0c0);
-            d.Circle(5.2f, 3.65f, 0.36f, moon, true)
-                .Circle(5.08f, 3.74f, 0.08f, moon.Shade(-0.12f), true)
-                .Circle(5.3f, 3.55f, 0.06f, moon.Shade(-0.12f), true)
-                .Circle(5.32f, 3.8f, 0.04f, moon.Shade(-0.12f), true);
+            float moonX = 5.2f * narrow, moonY = horizon + 1.55f;
+            d.Circle(moonX, moonY, 0.36f, moon, true)
+                .Circle(moonX - 0.12f, moonY + 0.09f, 0.08f, moon.Shade(-0.12f), true)
+                .Circle(moonX + 0.1f, moonY - 0.1f, 0.06f, moon.Shade(-0.12f), true)
+                .Circle(moonX + 0.12f, moonY + 0.15f, 0.04f, moon.Shade(-0.12f), true);
 
             // 起重機
-            Crane(d, far, -4.6f, 3.9f, 1f);
-            Crane(d, far, 2.7f, 3.5f, -1f);
+            Crane(d, far, -4.6f * narrow, horizon, horizon + 1.8f, 1f);
+            Crane(d, far, 2.7f * narrow, horizon, horizon + 1.4f, -1f);
 
             // 遠近兩排大樓
             float[] farBlocks = { -8f, 1.3f, 0.9f, -6.4f, 1f, 1.3f, -3.6f, 1.4f, 0.8f, -1.6f, 1f, 1.25f, 0.6f, 1.6f, 0.7f, 3.8f, 1f, 1.2f, 6.2f, 1.6f, 0.95f };
             for (int i = 0; i < farBlocks.Length; i += 3)
-                d.Box(farBlocks[i] + farBlocks[i + 1] / 2f, Horizon + farBlocks[i + 2] / 2f, farBlocks[i + 1], farBlocks[i + 2], 0f, far, 0f, true);
+            {
+                float x = farBlocks[i] * narrow, w = farBlocks[i + 1] * narrow;
+                d.Box(x + w / 2f, horizon + farBlocks[i + 2] / 2f, w, farBlocks[i + 2], 0f, far, 0f, true);
+            }
             float[] nearBlocks = { -7.4f, 1.6f, 0.6f, -5f, 1.2f, 0.85f, -2.6f, 1.7f, 0.45f, -0.4f, 0.9f, 0.75f, 1.9f, 1.4f, 0.55f, 4.7f, 1.7f, 0.7f, 7f, 1.1f, 0.5f };
             for (int i = 0; i < nearBlocks.Length; i += 3)
             {
-                float x = nearBlocks[i], w = nearBlocks[i + 1], h = nearBlocks[i + 2];
-                d.Box(x + w / 2f, Horizon + h / 2f, w, h, 0f, near, 0f, true);
+                float x = nearBlocks[i] * narrow, w = nearBlocks[i + 1] * narrow, h = nearBlocks[i + 2];
+                d.Box(x + w / 2f, horizon + h / 2f, w, h, 0f, near, 0f, true);
                 // 一格一格的窗戶，只有部分亮著
-                int columns = (int)(w / 0.26f), rows = (int)(h / 0.2f);
+                int columns = Math.Max(1, (int)(w / 0.26f)), rows = (int)(h / 0.2f);
                 for (int row = 0; row < rows; row++)
                     for (int column = 0; column < columns; column++)
                         if ((row * 7 + column * 5 + i) % 4 == 0)
-                            d.Box(x + w * (column + 0.5f) / columns, Horizon + h * (row + 0.5f) / rows, 0.09f, 0.07f, 0f, window.Shade(-0.45f), 0f, true);
+                            d.Box(x + w * (column + 0.5f) / columns, horizon + h * (row + 0.5f) / rows, 0.09f, 0.07f, 0f, window.Shade(-0.45f), 0f, true);
             }
 
-            // 地面：往地平線收攏的接縫
+            // 地面：往地平線收攏的接縫，越近間隔越大
+            float floor = horizon + halfHeight;
             for (int i = -9; i <= 9; i++)
-                d.Line(i * 0.9f, Horizon, i * 3.6f, -HalfHeight, 0.025f, seam, true);
-            foreach (float y in new[] { 1.75f, 1.2f, 0.35f, -0.9f, -2.7f })
-                d.Line(-HalfWidth, y, HalfWidth, y, 0.025f, seam, true);
-            d.Box(0f, Horizon, HalfWidth * 2f, 0.06f, 0f, Rgb.Hex(0x3b4a70), 0f, true);
+                d.Line(i * 0.9f * narrow, horizon, i * 3.6f * narrow, -halfHeight, 0.025f, seam, true);
+            foreach (float t in new[] { 0.053f, 0.136f, 0.265f, 0.455f, 0.727f })
+                d.Line(-halfWidth, horizon - floor * t, halfWidth, horizon - floor * t, 0.025f, seam, true);
+            d.Box(0f, horizon, halfWidth * 2f, 0.06f, 0f, Rgb.Hex(0x3b4a70), 0f, true);
 
             Bitmap bitmap = d.Render(pixelsPerUnit);
-            FillBehind(bitmap);
+            FillBehind(bitmap, halfHeight, horizon);
             return bitmap;
         }
 
@@ -78,9 +85,9 @@ namespace CoverShooter.Art
             return new Bitmap { Width = width, Height = height, PixelsPerUnit = pixelsPerUnit, PivotX = 0.5f, PivotY = 0.5f, Rgba = rgba };
         }
 
-        private static void Crane(Drawing d, Rgb color, float x, float top, float side)
+        private static void Crane(Drawing d, Rgb color, float x, float ground, float top, float side)
         {
-            d.Line(x, Horizon, x, top, 0.07f, color, true)
+            d.Line(x, ground, x, top, 0.07f, color, true)
                 .Line(x - side * 0.7f, top - 0.25f, x + side * 2.2f, top - 0.25f, 0.06f, color, true)
                 .Line(x, top, x + side * 2.1f, top - 0.25f, 0.025f, color, true)
                 .Line(x, top, x - side * 0.65f, top - 0.25f, 0.025f, color, true)
@@ -90,16 +97,16 @@ namespace CoverShooter.Art
         }
 
         /// <summary>把天空與地面的漸層墊在圖的後面。</summary>
-        private static void FillBehind(Bitmap bitmap)
+        private static void FillBehind(Bitmap bitmap, float halfHeight, float horizon)
         {
             Rgb skyTop = Rgb.Hex(0x0d1429), skyBottom = Rgb.Hex(0x4a4570);
             Rgb floorTop = Rgb.Hex(0x232d49), floorBottom = Rgb.Hex(0x3a4560);
             for (int y = 0; y < bitmap.Height; y++)
             {
-                float gameY = (y + 0.5f) / bitmap.PixelsPerUnit - HalfHeight;
-                Rgb back = gameY >= Horizon
-                    ? Mix(skyBottom, skyTop, (gameY - Horizon) / (HalfHeight - Horizon))
-                    : Mix(floorBottom, floorTop, (gameY + HalfHeight) / (Horizon + HalfHeight));
+                float gameY = (y + 0.5f) / bitmap.PixelsPerUnit - halfHeight;
+                Rgb back = gameY >= horizon
+                    ? Mix(skyBottom, skyTop, (gameY - horizon) / (halfHeight - horizon))
+                    : Mix(floorBottom, floorTop, (gameY + halfHeight) / (horizon + halfHeight));
                 for (int x = 0; x < bitmap.Width; x++)
                 {
                     int i = (y * bitmap.Width + x) * 4;

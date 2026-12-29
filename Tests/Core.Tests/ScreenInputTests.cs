@@ -195,6 +195,41 @@ namespace CoverShooter.Tests
         }
 
         [Test]
+        public void Portrait_TurnsTheFieldToNineBySixteen()
+        {
+            ScreenLayout phone = Layout(390f, 844f);
+            Assert.That(phone.GameWidth, Is.EqualTo(9f));
+            Assert.That(phone.GameHeight, Is.EqualTo(16f));
+
+            ScreenLayout desktop = Layout(1920f, 1080f);
+            Assert.That(desktop.GameWidth, Is.EqualTo(16f));
+            Assert.That(desktop.GameHeight, Is.EqualTo(9f));
+        }
+
+        [Test]
+        public void Portrait_ViewStaysNineBySixteen_Centered()
+        {
+            // 剛好 9:16 就佔滿
+            AssertView(Layout(900f, 1600f), 0f, 0f, 1f, 1f);
+            // 比 9:16 更長的手機：上下留黑邊
+            AssertView(Layout(900f, 2000f), 0f, 0.1f, 1f, 0.8f);
+            // 比 9:16 寬一點（但還是直的）：左右留黑邊
+            AssertView(Layout(1000f, 1600f), 0.05f, 0f, 0.9f, 1f);
+        }
+
+        [Test]
+        public void Portrait_PixelsMapToTheTallField()
+        {
+            ScreenLayout layout = Layout(900f, 2000f);
+
+            Assert.That(layout.ToGameX(0f), Is.EqualTo(-4.5f).Within(1e-4f));
+            Assert.That(layout.ToGameX(900f), Is.EqualTo(4.5f).Within(1e-4f));
+            Assert.That(layout.ToGameY(1000f), Is.EqualTo(0f).Within(1e-4f));
+            Assert.That(layout.ToGameY(1800f), Is.EqualTo(8f).Within(1e-4f));
+            Assert.That(layout.ToGameY(2000f), Is.EqualTo(8f).Within(1e-4f), "黑邊裡的點夾到邊緣");
+        }
+
+        [Test]
         public void Portrait_OnlyWhenTallerThanWide()
         {
             Assert.That(Layout(390f, 844f).IsPortrait, Is.True);

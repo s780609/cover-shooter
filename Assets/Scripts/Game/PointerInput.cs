@@ -41,7 +41,7 @@ namespace CoverShooter.Game
             else if (pointer != null)
             {
                 Apply(IsDown(pointer.press), pointer.position.ReadValue());
-                cursor.MoveTo(Position.x, Position.y, ScreenLayout.GameWidth / 2f, ScreenLayout.GameHeight / 2f);
+                cursor.MoveTo(Position.x, Position.y, layout.GameWidth / 2f, layout.GameHeight / 2f);
             }
             else
                 Held = Inside = false;
@@ -71,7 +71,7 @@ namespace CoverShooter.Game
                 gate.Update(false, true);
             Apply(picker.Pressed, new Vector2(picker.X, picker.Y));
             cursor.Drag(picker.Pressed, picker.StartedNew, Position.x, Position.y, touchAimSpeed,
-                ScreenLayout.GameWidth / 2f, ScreenLayout.GameHeight / 2f);
+                layout.GameWidth / 2f, layout.GameHeight / 2f);
         }
 
         private void Apply(bool pressed, Vector2 pixel)

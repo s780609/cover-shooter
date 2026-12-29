@@ -2,14 +2,18 @@ using System;
 
 namespace CoverShooter.Core
 {
-    /// <summary>固定 16:9 的畫面配置，以及螢幕像素與遊戲座標的換算。</summary>
+    /// <summary>畫面配置：橫式固定 16:9，直式固定 9:16，多出來的地方留黑邊；以及螢幕像素與遊戲座標的換算。</summary>
     public class ScreenLayout
     {
-        public const float GameWidth = 16f;
-        public const float GameHeight = 9f;
+        private const float LongSide = 16f;
+        private const float ShortSide = 9f;
 
-        private float width = GameWidth;
-        private float height = GameHeight;
+        private float width = LongSide;
+        private float height = ShortSide;
+
+        /// <summary>遊戲畫面的寬和高（遊戲單位），直式時對調。</summary>
+        public float GameWidth => IsPortrait ? ShortSide : LongSide;
+        public float GameHeight => IsPortrait ? LongSide : ShortSide;
 
         /// <summary>手機直拿。</summary>
         public bool IsPortrait => height > width;

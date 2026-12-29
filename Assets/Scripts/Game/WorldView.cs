@@ -24,6 +24,10 @@ namespace CoverShooter.Game
         private static readonly Vector2 TargetPosition = new Vector2(0f, -2.75f);
 
         private readonly Transform root;
+        /// <summary>主角和掩體站的地方；手機直立時整個往下移到畫面底部。</summary>
+        private readonly Transform stage;
+        private readonly SpriteRenderer background;
+        private SpriteRenderer backgroundTall;
         private readonly Balance balance;
         private readonly Dictionary<int, EnemyView> enemies = new Dictionary<int, EnemyView>();
         private readonly Dictionary<Shot, ShotView> shots = new Dictionary<Shot, ShotView>();
@@ -41,10 +45,13 @@ namespace CoverShooter.Game
             this.root = root;
             this.balance = balance;
 
-            SpriteRenderer background = ShapeFactory.NewRenderer("Background", root,
+            background = ShapeFactory.NewRenderer("Background", root,
                 ThemeArt.Get(ThemeImages.Background, () => ShapeFactory.Picture("background", () => Scenery.Background(90f))), BackgroundOrder);
             // 比畫面大一點，震動時才不會露出邊緣
             background.transform.localScale = Vector3.one * 1.08f;
+
+            stage = new GameObject("Stage").transform;
+            stage.SetParent(root, false);
 
             // 四張掩體要一起換：自己放的圖對位點在底邊，和程式畫的不一樣，不能混用
             bool ownCover = true;
@@ -57,11 +64,11 @@ namespace CoverShooter.Game
                     ? ThemeArt.Get(ThemeImages.Cover(stage))
                     : ShapeFactory.Figure("cover" + i, () => Figures.Cover(stage), 128f);
             }
-            cover = ShapeFactory.NewRenderer("Cover", root, coverSprites[0], CoverOrder);
+            cover = ShapeFactory.NewRenderer("Cover", stage, coverSprites[0], CoverOrder);
             cover.transform.localPosition = ownCover ? new Vector2(0f, CoverGroundY) : CoverPosition;
             cover.transform.localScale = Vector3.one * (ownCover ? 1f : 1.15f);
 
-            player = new PlayerView(root, character, PlayerOrder);
+            player = new PlayerView(stage, character, PlayerOrder);
             ShellSprite = character.Shell;
 
             // 先把敵人的圖畫好，第一次出場才不會卡頓
@@ -69,10 +76,10 @@ namespace CoverShooter.Game
         }
 
         /// <summary>槍口位置（遊戲座標）。</summary>
-        public Vector2 Muzzle => player.Muzzle;
+        public Vector2 Muzzle => player.Muzzle + StageOffset;
 
         /// <summary>彈殼彈出來的位置（遊戲座標）和槍的角度（0 是槍口朝上）。</summary>
-        public Vector2 EjectPort => player.EjectPort;
+        public Vector2 EjectPort => player.EjectPort + StageOffset;
 
         public float GunAngle => player.GunAngle;
 
@@ -94,11 +101,30 @@ namespace CoverShooter.Game
                 view.Lunge();
         }
 
+        private static Vector2 StageOffset => new Vector2(0f, Projection.StageY);
+
         public void Sync(GameSession session, Vector2 aim, float dt)
         {
+            ApplyOrientation();
             SyncEnemies(session, dt);
             SyncShots(session);
             SyncPlayer(session, aim, dt);
+        }
+
+        private void ApplyOrientation()
+        {
+            bool portrait = Projection.Portrait;
+            stage.localPosition = StageOffset;
+            // 直式的背景第一次用到才準備，只在電腦上玩的人不用等
+            if (portrait && backgroundTall == null)
+            {
+                backgroundTall = ShapeFactory.NewRenderer("BackgroundTall", root,
+                    ThemeArt.Get(ThemeImages.BackgroundPortrait, () => ShapeFactory.Picture("backgroundTall", () => Scenery.Background(90f, true))), BackgroundOrder);
+                backgroundTall.transform.localScale = Vector3.one * 1.08f;
+            }
+            background.enabled = !portrait;
+            if (backgroundTall != null)
+                backgroundTall.enabled = portrait;
         }
 
         private void SyncEnemies(GameSession session, float dt)
@@ -109,7 +135,7 @@ namespace CoverShooter.Game
                 aliveIds.Add(enemy.Id);
                 if (!enemies.TryGetValue(enemy.Id, out EnemyView view))
                     enemies[enemy.Id] = view = new EnemyView(enemy, root, EnemyOrder, AimLineOrder);
-                view.Sync(TargetPosition, dt);
+                view.Sync(TargetPosition + StageOffset, dt);
             }
 
             goneEnemies.Clear();
@@ -142,7 +168,7 @@ namespace CoverShooter.Game
                         : new Vector2(0f, 1f);
                     shots[shot] = view = new ShotView(shot, origin, root, ShotOrder, ultimate);
                 }
-                view.Sync(TargetPosition);
+                view.Sync(TargetPosition + StageOffset);
             }
 
             goneShots.Clear();
@@ -164,7 +190,7 @@ namespace CoverShooter.Game
             float ratio = defender.Cover / defender.MaxCover;
             cover.sprite = coverSprites[ratio > 0.66f ? 0 : ratio > 0.33f ? 1 : ratio > 0f ? 2 : 3];
 
-            player.Sync(session.IsPeeking, session.Weapon, aim, dt);
+            player.Sync(session.IsPeeking, session.Weapon, aim - StageOffset, dt);
         }
     }
 }

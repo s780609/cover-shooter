@@ -72,15 +72,6 @@ namespace CoverShooter.Game
         private void Update()
         {
             UpdateLayout();
-            hud.ShowPortrait(layout.IsPortrait);
-            AudioListener.pause = layout.IsPortrait;
-            if (layout.IsPortrait)
-            {
-                Cursor.visible = true;
-                LosePointer();
-                return;
-            }
-
             pointer.Refresh();
             Perform(hud.UpdateButtons(pointer));
 
@@ -157,13 +148,12 @@ namespace CoverShooter.Game
 
         private void CreateCameras()
         {
-            // 底層鏡頭把 16:9 以外的部分塗黑
+            // 底層鏡頭把遊戲畫面以外的部分塗黑
             Camera back = NewCamera("Black Bars", -10f);
             back.cullingMask = 0;
             back.backgroundColor = Color.black;
 
             gameCamera = NewCamera("Game Camera", 0f);
-            gameCamera.orthographicSize = ScreenLayout.GameHeight / 2f;
             gameCamera.backgroundColor = Color.black;
             gameCamera.gameObject.AddComponent<AudioListener>();
         }
@@ -181,7 +171,11 @@ namespace CoverShooter.Game
         private void UpdateLayout()
         {
             layout.Resize(Screen.width, Screen.height);
+            // 手機直立時整個場地換成 9 × 16：規則、畫面、介面都跟著換
+            Projection.Portrait = layout.IsPortrait;
+            gameCamera.orthographicSize = layout.GameHeight / 2f;
             gameCamera.rect = new Rect(layout.ViewX, layout.ViewY, layout.ViewWidth, layout.ViewHeight);
+            hud.SetPortrait(layout.IsPortrait);
         }
     }
 }

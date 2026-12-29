@@ -71,6 +71,8 @@ namespace CoverShooter.Game
             Color color = HurtColor;
             color.a = Mathf.Max(hurt * 0.5f, pulse);
             vignette.color = color;
+            // 邊框的圖是 16 × 9，直式時拉成 9 × 16
+            vignette.transform.localScale = Projection.Portrait ? new Vector3(9f / 16f, 16f / 9f, 1f) : Vector3.one;
 
             shakeTime = Mathf.Max(0f, shakeTime - dt);
             float strength = balance.shakeSeconds > 0f ? shakeAmount * shakeTime / balance.shakeSeconds : 0f;
@@ -121,11 +123,11 @@ namespace CoverShooter.Game
                     break;
                 case GameEventType.CoverHit:
                     view.LungeEnemy(e.EnemyId);
-                    Burst(new Vector2(Random.Range(-1.6f, 1.6f), -2.5f), 6, DustColor, 3f, 0.13f);
+                    Burst(new Vector2(Random.Range(-1.6f, 1.6f), -2.5f + Projection.StageY), 6, DustColor, 3f, 0.13f);
                     break;
                 case GameEventType.CoverBroken:
                     for (int i = -2; i <= 2; i++)
-                        Burst(new Vector2(i * 1.1f, -2.8f), 7, DustColor, 6f, 0.28f);
+                        Burst(new Vector2(i * 1.1f, -2.8f + Projection.StageY), 7, DustColor, 6f, 0.28f);
                     Shake(balance.coverBreakShake);
                     hud.ShowBanner("掩體毀了！", HurtColor);
                     break;
