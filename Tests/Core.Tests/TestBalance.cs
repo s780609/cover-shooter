@@ -14,6 +14,25 @@ namespace CoverShooter.Tests
         };
 
         public static DefenderBalance Defender() => new DefenderBalance { maxHealth = 100f, maxCover = 200f };
+
+        public static EnemyBalance Rusher() => new EnemyBalance
+        {
+            kind = "Rusher", health = 30f, speed = 0.12f, stopDepth = 0f, hitRadius = 0.7f,
+            damage = 8f, attackInterval = 1f, shotTravelSeconds = 0f,
+        };
+
+        public static EnemyBalance Rifleman() => new EnemyBalance
+        {
+            kind = "Rifleman", health = 40f, speed = 0.15f, stopDepth = 0.6f, hitRadius = 0.7f,
+            damage = 8f, attackInterval = 2.5f, aimSeconds = 1.2f, shotTravelSeconds = 0.5f,
+        };
+
+        public static EnemyBalance Shield() => new EnemyBalance
+        {
+            kind = "Shield", health = 80f, speed = 0.08f, stopDepth = 0.45f, hitRadius = 0.7f,
+            damage = 12f, guardSeconds = 3f, exposedSeconds = 1.2f, guardDamageMultiplier = 0.1f,
+            shotTravelSeconds = 0.5f,
+        };
     }
 
     /// <summary>用固定的小步長推進，模擬每秒 60 次更新。</summary>
