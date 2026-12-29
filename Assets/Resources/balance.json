@@ -8,37 +8,37 @@
   },
   "defender": {
     "maxHealth": 100,
-    "maxCover": 200
+    "maxCover": 300
   },
   "enemies": [
     {
       "kind": "Rusher",
-      "health": 30,
+      "health": 40,
       "speed": 0.12,
       "stopDepth": 0,
       "hitRadius": 0.7,
-      "damage": 8,
+      "damage": 10,
       "attackInterval": 1,
       "shotTravelSeconds": 0
     },
     {
       "kind": "Rifleman",
-      "health": 40,
+      "health": 60,
       "speed": 0.15,
       "stopDepth": 0.6,
       "hitRadius": 0.7,
-      "damage": 8,
+      "damage": 14,
       "attackInterval": 2.5,
       "aimSeconds": 1.2,
       "shotTravelSeconds": 0.5
     },
     {
       "kind": "Shield",
-      "health": 80,
+      "health": 120,
       "speed": 0.08,
       "stopDepth": 0.45,
       "hitRadius": 0.7,
-      "damage": 12,
+      "damage": 18,
       "guardSeconds": 3,
       "exposedSeconds": 1.2,
       "guardDamageMultiplier": 0.1,
@@ -46,11 +46,11 @@
     }
   ],
   "boss": {
-    "health": 1500,
+    "health": 3000,
     "speed": 0.15,
     "stopDepth": 0.5,
     "hitRadius": 2,
-    "shotDamage": 10,
+    "shotDamage": 14,
     "shotInterval": 1.5,
     "shotTravelSeconds": 0.5,
     "chargeInterval": 12,
@@ -63,5 +63,55 @@
     "stunSeconds": 2,
     "ultimateDamage": 150,
     "ultimateTravelSeconds": 0.3
-  }
+  },
+  "upgrades": {
+    "damageMultiplier": 1.25,
+    "fireRateMultiplier": 1.2,
+    "magazineBonus": 8,
+    "reloadMultiplier": 0.8,
+    "minReloadSeconds": 0.4,
+    "pierceBonus": 1,
+    "maxPierce": 2,
+    "repairAmount": 120,
+    "healAmount": 40
+  },
+  "spawnHalfWidth": 5.5,
+  "waves": [
+    {
+      "spawnInterval": 2.4,
+      "groups": [
+        { "kind": "Rusher", "count": 18 }
+      ]
+    },
+    {
+      "spawnInterval": 2.4,
+      "groups": [
+        { "kind": "Rusher", "count": 12 },
+        { "kind": "Rifleman", "count": 12 }
+      ]
+    },
+    {
+      "spawnInterval": 2.4,
+      "groups": [
+        { "kind": "Rifleman", "count": 8 },
+        { "kind": "Shield", "count": 6 },
+        { "kind": "Rusher", "count": 8 }
+      ]
+    },
+    {
+      "spawnInterval": 2.1,
+      "groups": [
+        { "kind": "Rusher", "count": 10 },
+        { "kind": "Rifleman", "count": 10 },
+        { "kind": "Shield", "count": 8 }
+      ]
+    },
+    {
+      "boss": true,
+      "spawnInterval": 10,
+      "groups": [
+        { "kind": "Rusher", "count": 1 }
+      ]
+    }
+  ]
 }

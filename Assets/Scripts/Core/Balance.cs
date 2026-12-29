@@ -12,6 +12,10 @@ namespace CoverShooter.Core
         public DefenderBalance defender;
         public EnemyBalance[] enemies;
         public BossBalance boss;
+        public UpgradeBalance upgrades;
+        public WaveBalance[] waves;
+        /// <summary>敵人出場的橫向範圍：-spawnHalfWidth 到 spawnHalfWidth。</summary>
+        public float spawnHalfWidth;
     }
 
     [Serializable]
@@ -77,5 +81,36 @@ namespace CoverShooter.Core
         public float stunSeconds;
         public float ultimateDamage;
         public float ultimateTravelSeconds;
+    }
+
+    [Serializable]
+    public class UpgradeBalance
+    {
+        public float damageMultiplier;
+        public float fireRateMultiplier;
+        public int magazineBonus;
+        public float reloadMultiplier;
+        public float minReloadSeconds;
+        public int pierceBonus;
+        public int maxPierce;
+        public float repairAmount;
+        public float healAmount;
+    }
+
+    [Serializable]
+    public class WaveBalance
+    {
+        public float spawnInterval;
+        /// <summary>Boss 波：Boss 立刻出場，groups 變成每隔 spawnInterval 補一個、直到 Boss 倒下。</summary>
+        public bool boss;
+        /// <summary>同一波的不同種類會平均交錯出場。</summary>
+        public WaveGroup[] groups;
+    }
+
+    [Serializable]
+    public class WaveGroup
+    {
+        public string kind;
+        public int count;
     }
 }
