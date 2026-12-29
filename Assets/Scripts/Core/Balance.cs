@@ -16,6 +16,7 @@ namespace CoverShooter.Core
         public WaveBalance[] waves;
         /// <summary>敵人出場的橫向範圍：-spawnHalfWidth 到 spawnHalfWidth。</summary>
         public float spawnHalfWidth;
+        public EffectsBalance effects;
     }
 
     [Serializable]
@@ -112,5 +113,19 @@ namespace CoverShooter.Core
     {
         public string kind;
         public int count;
+    }
+
+    /// <summary>手感用的數值，不影響規則。震動設 0 就關閉。</summary>
+    [Serializable]
+    public class EffectsBalance
+    {
+        public float playerHitShake;
+        public float coverBreakShake;
+        public float bossBreakShake;
+        public float shakeSeconds;
+        /// <summary>打斷 Boss 時完全停頓多久。</summary>
+        public float hitStopSeconds;
+        public float slowMotionSeconds;
+        public float slowMotionScale;
     }
 }

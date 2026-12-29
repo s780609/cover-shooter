@@ -21,7 +21,7 @@ namespace CoverShooter.Art
         private static readonly Rgb Concrete = Rgb.Hex(0xb4bac6);
 
         /// <summary>衝鋒兵：矮胖的履帶機，兩支鑽頭手臂。</summary>
-        public static Drawing Rusher() => new Drawing(-1f, -0.9f, 1f, 0.95f)
+        public static Drawing Rusher() => new Drawing(-1.05f, -0.95f, 1.05f, 0.95f)
             .Mirror((d, s) => d
                 // 履帶
                 .Box(s * 0.36f, -0.58f, 0.36f, 0.4f, 0.13f, Black)

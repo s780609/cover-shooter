@@ -233,6 +233,25 @@ namespace CoverShooter.Tests
         }
 
         [Test]
+        public void Restart_DoesNotReuseEnemyIds()
+        {
+            // 畫面用編號對應敵人，重複的話新敵人會沿用上一局的畫面
+            GameSession session = Started();
+            Run(session, 5f, Released);
+            var before = new HashSet<int>();
+            foreach (Enemy enemy in session.Enemies)
+                before.Add(enemy.Id);
+            Assert.That(before, Is.Not.Empty);
+
+            session.Restart(2);
+            Run(session, 5f, Released);
+
+            Assert.That(session.Enemies, Is.Not.Empty);
+            foreach (Enemy enemy in session.Enemies)
+                Assert.That(before, Does.Not.Contain(enemy.Id));
+        }
+
+        [Test]
         public void Restart_ResetsUpgradesAndHealth()
         {
             GameSession session = Started();

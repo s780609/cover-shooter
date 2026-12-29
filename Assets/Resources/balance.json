@@ -113,5 +113,14 @@
         { "kind": "Rusher", "count": 1 }
       ]
     }
-  ]
+  ],
+  "effects": {
+    "playerHitShake": 0.12,
+    "coverBreakShake": 0.35,
+    "bossBreakShake": 0.3,
+    "shakeSeconds": 0.3,
+    "hitStopSeconds": 0.08,
+    "slowMotionSeconds": 0.4,
+    "slowMotionScale": 0.3
+  }
 }

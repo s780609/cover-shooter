@@ -22,16 +22,17 @@ namespace CoverShooter.Tools
                 if (method.ReturnType != typeof(Drawing))
                     continue;
                 if (method.GetParameters().Length == 0)
-                    Save(folder, method.Name, (Drawing)method.Invoke(null, null));
+                    Save(folder, method.Name, ((Drawing)method.Invoke(null, null)).Render(PixelsPerUnit));
                 else
                     for (int stage = 0; stage < 4; stage++)
-                        Save(folder, method.Name + stage, (Drawing)method.Invoke(null, new object[] { stage }));
+                        Save(folder, method.Name + stage, ((Drawing)method.Invoke(null, new object[] { stage })).Render(PixelsPerUnit));
             }
+            Save(folder, "Background", Scenery.Background(120f));
+            Save(folder, "Vignette", Scenery.Vignette(16f));
         }
 
-        private static void Save(string folder, string name, Drawing drawing)
+        private static void Save(string folder, string name, Bitmap bitmap)
         {
-            Bitmap bitmap = drawing.Render(PixelsPerUnit);
             string path = Path.Combine(folder, name + ".png");
             WritePng(path, bitmap);
             Console.WriteLine($"{path} {bitmap.Width}x{bitmap.Height}");

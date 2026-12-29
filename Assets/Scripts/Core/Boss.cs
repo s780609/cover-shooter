@@ -27,6 +27,9 @@ namespace CoverShooter.Core
         /// <summary>還差多少弱點傷害才能打斷。</summary>
         public float BreakRemaining => Math.Max(0f, balance.breakDamage - breakDamage);
 
+        /// <summary>打斷進度剩餘比例 1..0，給血條用。</summary>
+        public float BreakRatio => BreakRemaining / balance.breakDamage;
+
         /// <summary>弱點的畫面位置，只有 Charging 時有效。</summary>
         public ScreenPoint WeakPoint
         {
@@ -38,8 +41,6 @@ namespace CoverShooter.Core
                 return p;
             }
         }
-
-        public float WeakPointRadius => balance.weakPointRadius;
 
         /// <summary>上次 Tick 之後剛被打斷。</summary>
         public bool WasInterrupted { get; private set; }

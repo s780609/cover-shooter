@@ -36,6 +36,18 @@ namespace CoverShooter.Art
         public float PivotX;
         public float PivotY;
         public byte[] Rgba;
+
+        /// <summary>同樣輪廓的全白版本，疊在上面就是受擊閃白。</summary>
+        public Bitmap ToWhite()
+        {
+            var white = new byte[Rgba.Length];
+            for (int i = 0; i < white.Length; i += 4)
+            {
+                white[i] = white[i + 1] = white[i + 2] = 255;
+                white[i + 3] = Rgba[i + 3];
+            }
+            return new Bitmap { Width = Width, Height = Height, PixelsPerUnit = PixelsPerUnit, PivotX = PivotX, PivotY = PivotY, Rgba = white };
+        }
     }
 
     /// <summary>
@@ -44,15 +56,16 @@ namespace CoverShooter.Art
     /// </summary>
     public sealed class Drawing
     {
-        private const float Outline = 0.045f;
+        private const float DefaultOutline = 0.045f;
         private static readonly Rgb OutlineColor = Rgb.Hex(0x10131f);
 
         private readonly List<Part> parts = new List<Part>();
-        private readonly float left, bottom, right, top;
+        private readonly float left, bottom, right, top, outline;
 
         /// <summary>指定畫布範圍（遊戲單位）。</summary>
-        public Drawing(float left, float bottom, float right, float top)
+        public Drawing(float left, float bottom, float right, float top, float outline = DefaultOutline)
         {
+            this.outline = outline;
             this.left = left;
             this.bottom = bottom;
             this.right = right;
@@ -124,8 +137,9 @@ namespace CoverShooter.Art
             for (int i = 0; i < rgb.Length; i++)
                 rgb[i] = OutlineColor;
 
-            foreach (Part part in parts)
-                Paint(part, Outline, true, pixelsPerUnit, width, height, rgb, alpha);
+            if (outline > 0f)
+                foreach (Part part in parts)
+                    Paint(part, outline, true, pixelsPerUnit, width, height, rgb, alpha);
             foreach (Part part in parts)
                 Paint(part, 0f, false, pixelsPerUnit, width, height, rgb, alpha);
 
@@ -154,7 +168,7 @@ namespace CoverShooter.Art
             return this;
         }
 
-        private void Paint(Part part, float grow, bool outline, float ppu, int width, int height, Rgb[] rgb, float[] alpha)
+        private void Paint(Part part, float grow, bool isOutline, float ppu, int width, int height, Rgb[] rgb, float[] alpha)
         {
             float margin = grow + 1f / ppu;
             int fromX = Math.Max(0, (int)((part.X0 - margin - left) * ppu));
@@ -166,7 +180,7 @@ namespace CoverShooter.Art
             {
                 float py = bottom + (y + 0.5f) / ppu;
                 float t = Clamp01((py - part.Y0) / (part.Y1 - part.Y0));
-                Rgb color = outline ? OutlineColor : part.Flat ? part.Color : part.Color.Shade(-0.26f + 0.38f * t);
+                Rgb color = isOutline ? OutlineColor : part.Flat ? part.Color : part.Color.Shade(-0.26f + 0.38f * t);
                 for (int x = fromX; x <= toX; x++)
                 {
                     float px = left + (x + 0.5f) / ppu;

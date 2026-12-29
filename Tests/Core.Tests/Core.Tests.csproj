@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Compile Include="../../Assets/Scripts/Core/**/*.cs" LinkBase="Core" />
+    <Compile Include="../../Assets/Scripts/Art/**/*.cs" LinkBase="Art" />
     <Content Include="../../Assets/Resources/balance.json" Link="balance.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

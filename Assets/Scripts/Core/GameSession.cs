@@ -44,7 +44,7 @@ namespace CoverShooter.Core
         private readonly List<string> spawnOrder = new List<string>();
         private List<GameEvent> events = new List<GameEvent>();
         private Random random;
-        private int nextEnemyId;
+        private int nextEnemyId = 1;
         private int spawnedCount;
         private float timeToSpawn;
         private float lastSpawnX;
@@ -116,7 +116,6 @@ namespace CoverShooter.Core
             Defender = new Defender(balance.defender);
             Phase = SessionPhase.Ready;
             WaveNumber = 0;
-            nextEnemyId = 1;
             lastSpawnX = 0f;
             IsPeeking = false;
             enemies.Clear();
