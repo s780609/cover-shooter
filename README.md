@@ -201,11 +201,13 @@
 - [`ReloadMotion.cs`](Assets/Scripts/Core/ReloadMotion.cs)：沒有 `reload` 圖時的換彈動作，依序是槍傾斜、抽出舊彈匣丟掉、伸手到 `pouch` 拿新的、裝上拍緊、槍擺正。
 - [`Tools/build_characters.py`](Tools/build_characters.py)：建置時把 GIF 拆成 Unity 讀得懂的格子圖。
 
-預設角色的六張 PNG 是程式畫的，改了 [`Figures.cs`](Assets/Scripts/Art/Figures.cs) 裡的 `Player…` 之後要重新輸出：
+`bunny` 現在用的是自己準備的圖，原圖放在 [`art-source/bunny`](art-source/bunny)（不會包進遊戲）。程式畫的那一版主角還留在 [`Figures.cs`](Assets/Scripts/Art/Figures.cs) 的 `Player…`，`bunny-gif` 用的就是它；要把它輸出成六張 PNG，指定一個新的資料夾：
 
 ```bash
-dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters/bunny
+dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters/drawn
 ```
+
+這個指令會蓋掉資料夾裡同名的圖，不要指到 `bunny`。
 
 ## 專案結構
 
@@ -218,6 +220,7 @@ dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters
 | `Assets/Editor` | 網頁版的建置程式、角色圖片的匯入設定 |
 | `Tests/Core.Tests` | 規則測試與自動試玩 |
 | `Tools` | 造型預覽、字型縮減、GIF 轉格子圖 |
+| `art-source` | 角色圖的原始檔，只是備份，不會包進遊戲 |
 
 ```bash
 dotnet test Tests/Core.Tests
@@ -269,4 +272,4 @@ python3 Tools/build_font.py
 
 ## 素材
 
-敵人、場景和音效都由程式產生；主角的圖片也是程式畫好再存成 PNG。字型是 [Noto Sans TC](https://fonts.google.com/noto/specimen/Noto+Sans+TC)，採 SIL Open Font License，授權內容在 [`OFL.txt`](Assets/Resources/Fonts/OFL.txt)。
+敵人、場景和音效都由程式產生；預設主角 `bunny` 的圖片是自己準備的，`bunny-gif` 的是程式畫的。字型是 [Noto Sans TC](https://fonts.google.com/noto/specimen/Noto+Sans+TC)，採 SIL Open Font License，授權內容在 [`OFL.txt`](Assets/Resources/Fonts/OFL.txt)。
