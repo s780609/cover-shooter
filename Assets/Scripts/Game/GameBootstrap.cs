@@ -27,7 +27,7 @@ namespace CoverShooter.Game
             Balance balance = JsonUtility.FromJson<Balance>(json.text);
 
             CreateCameras();
-            pointer = new PointerInput(layout);
+            pointer = new PointerInput(layout, balance.controls.touchAimSpeed);
             session = new GameSession(balance, Environment.TickCount);
 
             // 會震動的東西放 World，介面放 Overlay
@@ -72,34 +72,30 @@ namespace CoverShooter.Game
         private void Update()
         {
             UpdateLayout();
-            hud.ShowPortrait(layout.IsPortrait);
-            AudioListener.pause = layout.IsPortrait;
-            if (layout.IsPortrait)
-            {
-                Cursor.visible = true;
-                LosePointer();
-                return;
-            }
-
             pointer.Refresh();
             Perform(hud.UpdateButtons(pointer));
 
             float dt = Time.deltaTime;
-            session.Tick(effects.TimeWarp.Apply(dt), new PlayerInput
+            float gameDt = effects.TimeWarp.Apply(dt);
+            // 每一波的最後一擊：規則已經停了，畫面跟著放慢把它播完
+            bool finishing = effects.TimeWarp.IsFinishing;
+            if (finishing)
+                dt = gameDt;
+            session.Tick(gameDt, new PlayerInput
             {
                 Held = pointer.Held && !hud.IsPressingButton,
-                AimX = pointer.Position.x,
-                AimY = pointer.Position.y,
+                AimX = pointer.Aim.x,
+                AimY = pointer.Aim.y,
             });
 
             // 先更新畫面再放特效，剛探頭的第一發才會從轉好方向的槍口射出
-            world.Sync(session, pointer.Position, dt);
+            world.Sync(session, pointer.Aim, dt);
             List<GameEvent> events = session.DrainEvents();
             effects.Handle(events);
             sfx.Handle(events);
 
             effects.Update(session, dt);
-            hud.Sync(session, pointer.Position, dt);
+            hud.Sync(session, pointer.Aim, dt, effects.TimeWarp.IsFinishing);
             // 戰鬥中用遊戲的準心代替系統游標
             Cursor.visible = session.Phase != SessionPhase.Fighting || !pointer.Inside;
         }
@@ -136,32 +132,37 @@ namespace CoverShooter.Game
                     return;
                 case HudAction.Start:
                     sfx.Initialize();
+                    pointer.CenterAim();
                     session.Start();
                     break;
                 case HudAction.Restart:
                     effects.Clear();
+                    pointer.CenterAim();
                     session.Restart(Environment.TickCount);
                     break;
                 case HudAction.ToggleSound:
                     sfx.Toggle();
                     hud.ShowSound(sfx.IsOn);
                     break;
-                default:
-                    session.ChooseUpgrade(action - HudAction.ChooseFirst);
+                case HudAction.PickCard:
+                    // 牌還在翻，等演出播完才套用
                     break;
+                default:
+                    // 演出播完了，點擊的聲音在選的時候已經放過
+                    session.ChooseUpgrade(action - HudAction.ChooseFirst);
+                    return;
             }
             sfx.PlayClick();
         }
 
         private void CreateCameras()
         {
-            // 底層鏡頭把 16:9 以外的部分塗黑
+            // 底層鏡頭把遊戲畫面以外的部分塗黑
             Camera back = NewCamera("Black Bars", -10f);
             back.cullingMask = 0;
             back.backgroundColor = Color.black;
 
             gameCamera = NewCamera("Game Camera", 0f);
-            gameCamera.orthographicSize = ScreenLayout.GameHeight / 2f;
             gameCamera.backgroundColor = Color.black;
             gameCamera.gameObject.AddComponent<AudioListener>();
         }
@@ -179,7 +180,11 @@ namespace CoverShooter.Game
         private void UpdateLayout()
         {
             layout.Resize(Screen.width, Screen.height);
+            // 手機直立時整個場地換成 9 × 16：規則、畫面、介面都跟著換
+            Projection.Portrait = layout.IsPortrait;
+            gameCamera.orthographicSize = layout.GameHeight / 2f;
             gameCamera.rect = new Rect(layout.ViewX, layout.ViewY, layout.ViewWidth, layout.ViewHeight);
+            hud.SetPortrait(layout.IsPortrait);
         }
     }
 }

@@ -60,6 +60,7 @@ namespace CoverShooter.Art
         private static readonly Rgb OutlineColor = Rgb.Hex(0x10131f);
 
         private readonly List<Part> parts = new List<Part>();
+        private readonly List<RimLight> rims = new List<RimLight>();
         private readonly float left, bottom, right, top, outline;
 
         /// <summary>指定畫布範圍（遊戲單位）。</summary>
@@ -119,6 +120,27 @@ namespace CoverShooter.Art
                 (px, py) => PolygonDistance(points, px, py) - round);
         }
 
+        /// <summary>
+        /// 輪廓光：替目前為止畫的所有形狀合起來的外緣，朝光源那一側描上一道亮邊。
+        /// (lightX, lightY) 是光從哪個方向來；wrap 越大，背光那一側也越亮（1 表示整圈都亮）。
+        /// 之後再畫的形狀會蓋在亮邊上面。
+        /// </summary>
+        public Drawing Rim(Rgb color, float width, float lightX, float lightY, float wrap = 0.15f)
+        {
+            float length = (float)Math.Sqrt(lightX * lightX + lightY * lightY);
+            rims.Add(new RimLight { Count = parts.Count, Color = color, Width = width, X = lightX / length, Y = lightY / length, Wrap = wrap });
+            return this;
+        }
+
+        /// <summary>讓剛畫的那個形狀發光：往外 radius 的範圍內有一圈漸淡的光暈。</summary>
+        public Drawing Glow(float radius, float strength = 0.55f)
+        {
+            Part part = parts[parts.Count - 1];
+            part.Glow = radius;
+            part.GlowStrength = strength;
+            return this;
+        }
+
         /// <summary>左右對稱地畫兩次；side 是 -1 或 1，要由呼叫者乘到 x 上。</summary>
         public Drawing Mirror(Action<Drawing, float> draw)
         {
@@ -140,8 +162,19 @@ namespace CoverShooter.Art
             if (outline > 0f)
                 foreach (Part part in parts)
                     Paint(part, outline, true, pixelsPerUnit, width, height, rgb, alpha);
-            foreach (Part part in parts)
-                Paint(part, 0f, false, pixelsPerUnit, width, height, rgb, alpha);
+            for (int i = 0; i <= parts.Count; i++)
+            {
+                foreach (RimLight rim in rims)
+                {
+                    if (rim.Count == i)
+                        PaintRim(rim, pixelsPerUnit, width, height, rgb, alpha);
+                }
+                if (i == parts.Count)
+                    break;
+                if (parts[i].Glow > 0f)
+                    PaintGlow(parts[i], pixelsPerUnit, width, height, rgb, alpha);
+                Paint(parts[i], 0f, false, pixelsPerUnit, width, height, rgb, alpha);
+            }
 
             var bytes = new byte[width * height * 4];
             for (int i = 0; i < rgb.Length; i++)
@@ -195,6 +228,76 @@ namespace CoverShooter.Art
             }
         }
 
+        private void PaintRim(RimLight rim, float ppu, int width, int height, Rgb[] rgb, float[] alpha)
+        {
+            float step = 1f / ppu;
+            for (int y = 0; y < height; y++)
+            {
+                float py = bottom + (y + 0.5f) / ppu;
+                for (int x = 0; x < width; x++)
+                {
+                    int i = y * width + x;
+                    if (alpha[i] <= 0f)
+                        continue;
+                    float px = left + (x + 0.5f) / ppu;
+                    float distance = Union(rim.Count, px, py);
+                    if (distance > 0f || distance < -rim.Width)
+                        continue;
+                    // 形狀往外的方向：距離增加最快的方向
+                    float nx = Union(rim.Count, px + step, py) - Union(rim.Count, px - step, py);
+                    float ny = Union(rim.Count, px, py + step) - Union(rim.Count, px, py - step);
+                    float length = (float)Math.Sqrt(nx * nx + ny * ny);
+                    if (length <= 0f)
+                        continue;
+                    float facing = Clamp01(((nx * rim.X + ny * rim.Y) / length + rim.Wrap) / (0.45f + rim.Wrap));
+                    float edge = Clamp01(1.25f + 1.25f * distance / rim.Width);
+                    float amount = facing * edge;
+                    Rgb under = rgb[i];
+                    rgb[i] = new Rgb(under.R + (rim.Color.R - under.R) * amount, under.G + (rim.Color.G - under.G) * amount, under.B + (rim.Color.B - under.B) * amount);
+                }
+            }
+        }
+
+        /// <summary>前 count 個形狀合起來的距離。</summary>
+        private float Union(int count, float px, float py)
+        {
+            float distance = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                Part part = parts[i];
+                // 離這個形狀的範圍已經比目前的答案還遠，就不用算了
+                float outside = Math.Max(Math.Max(part.X0 - px, px - part.X1), Math.Max(part.Y0 - py, py - part.Y1));
+                if (outside < distance)
+                    distance = Math.Min(distance, part.Distance(px, py));
+            }
+            return distance;
+        }
+
+        private void PaintGlow(Part part, float ppu, int width, int height, Rgb[] rgb, float[] alpha)
+        {
+            int fromX = Math.Max(0, (int)((part.X0 - part.Glow - left) * ppu));
+            int toX = Math.Min(width - 1, (int)((part.X1 + part.Glow - left) * ppu) + 1);
+            int fromY = Math.Max(0, (int)((part.Y0 - part.Glow - bottom) * ppu));
+            int toY = Math.Min(height - 1, (int)((part.Y1 + part.Glow - bottom) * ppu) + 1);
+            for (int y = fromY; y <= toY; y++)
+            {
+                float py = bottom + (y + 0.5f) / ppu;
+                for (int x = fromX; x <= toX; x++)
+                {
+                    float fade = 1f - Clamp01(part.Distance(left + (x + 0.5f) / ppu, py) / part.Glow);
+                    float cover = part.GlowStrength * fade * fade;
+                    if (cover <= 0f)
+                        continue;
+                    int i = y * width + x;
+                    Rgb under = rgb[i];
+                    // 底下是透明的地方直接用光的顏色，才不會混到預設的深色
+                    float mix = alpha[i] <= 0f ? 1f : cover / (cover + alpha[i] * (1f - cover));
+                    rgb[i] = new Rgb(under.R + (part.Color.R - under.R) * mix, under.G + (part.Color.G - under.G) * mix, under.B + (part.Color.B - under.B) * mix);
+                    alpha[i] += (1f - alpha[i]) * cover;
+                }
+            }
+        }
+
         private static float SegmentDistance(float px, float py, float x1, float y1, float x2, float y2)
         {
             float dx = x2 - x1, dy = y2 - y1;
@@ -226,7 +329,15 @@ namespace CoverShooter.Art
             public float X0, Y0, X1, Y1;
             public Rgb Color;
             public bool Flat;
+            public float Glow, GlowStrength;
             public Func<float, float, float> Distance;
+        }
+
+        private sealed class RimLight
+        {
+            public int Count;
+            public Rgb Color;
+            public float Width, X, Y, Wrap;
         }
     }
 }

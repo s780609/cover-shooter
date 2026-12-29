@@ -6,22 +6,32 @@ using UnityEngine.InputSystem.Controls;
 
 namespace CoverShooter.Game
 {
-    /// <summary>滑鼠與觸控共用的輸入，位置換算成 16 × 9 遊戲座標。</summary>
+    /// <summary>
+    /// 滑鼠與觸控共用的輸入，位置換算成遊戲座標。
+    /// Position 是指標真正的位置（按按鈕用），Aim 是準星：滑鼠兩者相同，觸控則是拖多少動多少。
+    /// </summary>
     public sealed class PointerInput
     {
         private readonly ScreenLayout layout;
         private readonly PointerGate gate = new PointerGate();
         private readonly TouchPicker picker = new TouchPicker();
         private readonly List<TouchPoint> touches = new List<TouchPoint>();
+        private readonly AimCursor cursor = new AimCursor();
+        private readonly float touchAimSpeed;
 
-        public PointerInput(ScreenLayout layout)
+        public PointerInput(ScreenLayout layout, float touchAimSpeed)
         {
             this.layout = layout;
+            this.touchAimSpeed = touchAimSpeed;
         }
 
         public bool Held { get; private set; }
         public bool Inside { get; private set; }
         public Vector2 Position { get; private set; }
+        public Vector2 Aim => new Vector2(cursor.X, cursor.Y);
+
+        /// <summary>準星回到畫面中間（滑鼠下一次更新就會移回游標的位置）。</summary>
+        public void CenterAim() => cursor.Center();
 
         public void Refresh()
         {
@@ -29,7 +39,10 @@ namespace CoverShooter.Game
             if (pointer is Touchscreen screen)
                 RefreshTouch(screen);
             else if (pointer != null)
+            {
                 Apply(IsDown(pointer.press), pointer.position.ReadValue());
+                cursor.MoveTo(Position.x, Position.y, layout.GameWidth / 2f, layout.GameHeight / 2f);
+            }
             else
                 Held = Inside = false;
         }
@@ -57,6 +70,8 @@ namespace CoverShooter.Game
             if (picker.StartedNew)
                 gate.Update(false, true);
             Apply(picker.Pressed, new Vector2(picker.X, picker.Y));
+            cursor.Drag(picker.Pressed, picker.StartedNew, Position.x, Position.y, touchAimSpeed,
+                layout.GameWidth / 2f, layout.GameHeight / 2f);
         }
 
         private void Apply(bool pressed, Vector2 pixel)

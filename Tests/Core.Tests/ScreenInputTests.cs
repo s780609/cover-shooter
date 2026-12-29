@@ -195,6 +195,41 @@ namespace CoverShooter.Tests
         }
 
         [Test]
+        public void Portrait_TurnsTheFieldToNineBySixteen()
+        {
+            ScreenLayout phone = Layout(390f, 844f);
+            Assert.That(phone.GameWidth, Is.EqualTo(9f));
+            Assert.That(phone.GameHeight, Is.EqualTo(16f));
+
+            ScreenLayout desktop = Layout(1920f, 1080f);
+            Assert.That(desktop.GameWidth, Is.EqualTo(16f));
+            Assert.That(desktop.GameHeight, Is.EqualTo(9f));
+        }
+
+        [Test]
+        public void Portrait_ViewStaysNineBySixteen_Centered()
+        {
+            // 剛好 9:16 就佔滿
+            AssertView(Layout(900f, 1600f), 0f, 0f, 1f, 1f);
+            // 比 9:16 更長的手機：上下留黑邊
+            AssertView(Layout(900f, 2000f), 0f, 0.1f, 1f, 0.8f);
+            // 比 9:16 寬一點（但還是直的）：左右留黑邊
+            AssertView(Layout(1000f, 1600f), 0.05f, 0f, 0.9f, 1f);
+        }
+
+        [Test]
+        public void Portrait_PixelsMapToTheTallField()
+        {
+            ScreenLayout layout = Layout(900f, 2000f);
+
+            Assert.That(layout.ToGameX(0f), Is.EqualTo(-4.5f).Within(1e-4f));
+            Assert.That(layout.ToGameX(900f), Is.EqualTo(4.5f).Within(1e-4f));
+            Assert.That(layout.ToGameY(1000f), Is.EqualTo(0f).Within(1e-4f));
+            Assert.That(layout.ToGameY(1800f), Is.EqualTo(8f).Within(1e-4f));
+            Assert.That(layout.ToGameY(2000f), Is.EqualTo(8f).Within(1e-4f), "黑邊裡的點夾到邊緣");
+        }
+
+        [Test]
         public void Portrait_OnlyWhenTallerThanWide()
         {
             Assert.That(Layout(390f, 844f).IsPortrait, Is.True);
@@ -205,7 +240,7 @@ namespace CoverShooter.Tests
 
     public class TimeWarpTests
     {
-        private static TimeWarp Create() => new TimeWarp(new EffectsBalance { hitStopSeconds = 0.1f, slowMotionSeconds = 0.4f, slowMotionScale = 0.25f });
+        private static TimeWarp Create() => new TimeWarp(new EffectsBalance { hitStopSeconds = 0.1f, slowMotionSeconds = 0.4f, slowMotionScale = 0.25f, finisherSeconds = 0.6f, finisherScale = 0.2f });
 
         [Test]
         public void WithoutTrigger_TimeIsUnchanged()
@@ -226,6 +261,45 @@ namespace CoverShooter.Tests
             // 還剩 0.05 秒慢動作，其餘恢復正常
             Assert.That(warp.Apply(0.1f), Is.EqualTo(0.0625f).Within(1e-5f));
             Assert.That(warp.Apply(0.1f), Is.EqualTo(0.1f));
+        }
+
+        [Test]
+        public void Finisher_SlowsWithItsOwnNumbers_ThenRecovers()
+        {
+            TimeWarp warp = Create();
+            Assert.That(warp.IsFinishing, Is.False);
+
+            warp.TriggerFinisher();
+
+            Assert.That(warp.IsFinishing, Is.True);
+            Assert.That(warp.Apply(0.5f), Is.EqualTo(0.1f).Within(1e-5f));
+            Assert.That(warp.IsFinishing, Is.True);
+            // 還剩 0.1 秒慢動作，其餘恢復正常
+            Assert.That(warp.Apply(0.2f), Is.EqualTo(0.12f).Within(1e-5f));
+            Assert.That(warp.IsFinishing, Is.False);
+            Assert.That(warp.Apply(0.1f), Is.EqualTo(0.1f));
+        }
+
+        [Test]
+        public void BossInterrupt_IsNotAFinisher()
+        {
+            TimeWarp warp = Create();
+
+            warp.Trigger();
+
+            Assert.That(warp.IsFinishing, Is.False);
+        }
+
+        [Test]
+        public void Reset_CancelsTheFinisher()
+        {
+            TimeWarp warp = Create();
+            warp.TriggerFinisher();
+
+            warp.Reset();
+
+            Assert.That(warp.IsFinishing, Is.False);
+            Assert.That(warp.Apply(0.02f), Is.EqualTo(0.02f));
         }
 
         [Test]

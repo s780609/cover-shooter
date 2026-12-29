@@ -121,6 +121,11 @@
     "shakeSeconds": 0.3,
     "hitStopSeconds": 0.08,
     "slowMotionSeconds": 0.4,
-    "slowMotionScale": 0.3
+    "slowMotionScale": 0.3,
+    "finisherSeconds": 0.9,
+    "finisherScale": 0.22
+  },
+  "controls": {
+    "touchAimSpeed": 1.5
   }
 }

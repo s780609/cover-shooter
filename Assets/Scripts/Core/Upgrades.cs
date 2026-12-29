@@ -39,8 +39,8 @@ namespace CoverShooter.Core
                 b => $"多貫穿 {b.pierceBonus} 個敵人",
                 (b, w, d) => w.Pierce < b.maxPierce,
                 (b, w, d) => w.Pierce = Math.Min(b.maxPierce, w.Pierce + b.pierceBonus)),
-            new Definition("repair", "修復掩體",
-                b => $"掩體 +{b.repairAmount:0}",
+            new Definition("repair", "修好賭桌",
+                b => $"賭桌 +{b.repairAmount:0}",
                 (b, w, d) => d.Cover < d.MaxCover,
                 (b, w, d) => d.RepairCover(b.repairAmount)),
             new Definition("heal", "急救包",
@@ -48,6 +48,16 @@ namespace CoverShooter.Core
                 (b, w, d) => d.Health < d.MaxHealth,
                 (b, w, d) => d.Heal(b.healAmount)),
         };
+
+        /// <summary>每一種強化的 Id。</summary>
+        public static IEnumerable<string> Ids
+        {
+            get
+            {
+                foreach (Definition definition in All)
+                    yield return definition.Id;
+            }
+        }
 
         /// <summary>隨機抽三個不重複、而且現在選了有效果的強化。</summary>
         public static List<UpgradeOption> CreateOffers(UpgradeBalance b, Weapon weapon, Defender defender, Random random)

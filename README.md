@@ -1,24 +1,30 @@
-# 掩體射擊
+# 失控賭場（掩體射擊）
 
 單人掩體射擊遊戲，用 Unity 製作，直接在瀏覽器裡玩：
 
 **<https://s780609.github.io/cover-shooter/>**
 
-工地機械失控了。你是兔耳西裝的工地保全，躲在護欄後面撐過五波，最後打倒失控巨械。
+霓虹賭場的機器人失控了。你躲在翻倒的賭桌後面撐過五波，最後打倒失控的吃角子老虎機。
+
+畫面目前還是程式畫的暫時圖；場景、敵人、強化牌的正式圖照 [`docs/assets.md`](docs/assets.md) 放進去就會換掉。
 
 ## 操作
 
-滑鼠和觸控相同，手機請橫著玩。
+滑鼠和觸控相同。手機直立或橫著都能玩：直立時敵人從畫面上方走下來，主角和掩體在底部，生命、彈數等資訊移到最上面。
 
 | 動作 | 效果 |
 |---|---|
-| 按住 | 探頭，朝指標位置連續射擊 |
-| 放開 | 縮回掩體並自動換彈，換完才會補滿 |
+| 按住 | 探頭，朝準星連續射擊 |
+| 放開 | 縮回賭桌後面並自動換彈，換完才會補滿 |
 
-- 探頭時被打中會扣**生命**，縮著時扣**掩體**。掩體壞了就擋不住，生命歸零就輸了。
-- 看到紅色瞄準線變粗、閃爍，或紅色子彈飛過來，就放開。
-- 盾兵舉盾時幾乎打不動，等盾牌放下再打。
-- Boss 胸口核心打開時是在蓄力大招，集中打核心可以打斷它。
+- **滑鼠**：準星跟著游標。
+- **觸控**：準星一開始在畫面中間。手指按在畫面任何地方都可以，往哪邊拖準星就往哪邊移，不用按在準星上；放開再按，準星會留在原地。
+
+- 探頭時被打中會扣**生命**，縮著時扣**賭桌**（掩體）。賭桌壞了就擋不住，生命歸零就輸了。
+- 冷青色只代表敵人的攻擊：看到青色瞄準線變粗、閃爍，或青色的牌飛過來，就放開。
+- 撲克牌衛兵舉牌時幾乎打不動，等牌放下再打。
+- 老虎機的轉輪露出來時是在蓄力大招，集中打轉輪可以打斷它，金幣會噴出來；沒打斷就會開出 777。
+- 每一波的最後一擊會用慢動作播完。接著發三張牌，翻開後選一張當強化：選中的那張轉一圈亮出來，其他兩張燒掉。
 - 同時按兩根手指時，以最後按下的那根為準，它放開就縮回。
 - 每波結束可以三選一強化，只在這一局有效。
 
@@ -126,6 +132,13 @@
 | `shakeSeconds` | 震動幾秒 |
 | `hitStopSeconds` | 打斷 Boss 時停頓幾秒 |
 | `slowMotionSeconds`、`slowMotionScale` | 停頓後慢動作幾秒、慢到幾倍速 |
+| `finisherSeconds`、`finisherScale` | 每一波最後一擊的慢動作播幾秒（真實時間）、慢到幾倍速 |
+
+**`controls` 操作**
+
+| 欄位 | 意思 |
+|---|---|
+| `touchAimSpeed` | 觸控時手指拖 1 格，準星移動幾格。數字越大越靈敏 |
 
 ## 換角色
 
@@ -155,7 +168,7 @@
 - `peek.gif` 和 `duck.gif` 會照 GIF 原本的速度循環播放。
 - `reload.gif` 在每次換彈時從頭播到尾一次，長度自動配合換彈時間（`balance.json` 的 `reloadSeconds`）。播的時候不會另外畫手臂、槍和彈匣，所以槍要畫在 GIF 裡。
 
-分開的零件，只能用 PNG，都可以省略（省略就不畫）：
+分開的零件，只能用 PNG，都可以省略（省略就不畫；火光和彈殼省略時用內建的金色版本）：
 
 | 檔名 | 內容 | 畫的方向 | 對位點 |
 |---|---|---|---|
@@ -163,6 +176,8 @@
 | `magazine.png` | 彈匣 | 插進槍的那一端朝上 | 彈匣中心 |
 | `upper_arm.png` | 縮回時靠近鏡頭那隻手的上臂 | 垂直朝下 | 肩膀 |
 | `forearm.png` | 同一隻手的前臂和手掌 | 垂直朝下 | 手肘 |
+| `muzzle_flash.png` | 槍口火光，每開一槍閃一下 | 火焰朝上噴 | 圖的底邊中央（槍口） |
+| `shell.png` | 彈殼，每開一槍從槍身彈出一顆 | 直立 | 圖的中心 |
 
 畫圖時注意：
 
@@ -192,13 +207,18 @@
 | `muzzle` | 槍口在 `gun.png` 上的位置，從握把算；子彈和槍口火光從這裡出來 | (0, 1.1) |
 | `magazineWell` | 彈匣插在 `gun.png` 上的位置，從握把算 | (0.2, 0.12) |
 | `supportHand` | 沒在換彈時，手扶在 `gun.png` 上的位置，從握把算 | (0.02, 0.36) |
+| `ejectPort` | 彈殼從 `gun.png` 的哪裡彈出來，從握把算 | (0.1, 0.4) |
+| `muzzleFlash`、`shell` | 火光和彈殼的圖，寫法和上面每張圖一樣。火光預設高 1.2、對位點在底邊中央；彈殼預設高 0.24 | |
+| `aimArm` | 探頭的身體圖**沒有畫**拿槍的手時設成 `true`，遊戲會用 `upper_arm` 和 `forearm` 從肩膀接到槍上，手就會跟著槍動 | false |
+| `aimShoulder` | `aimArm` 用的肩膀位置 | (0.3, 2.2) |
 
 沒有 `gun.png` 的角色，子彈還是從 `aimGrip` 加上 `muzzle` 的位置飛出去；槍畫在身體圖裡的話，把 `aimGrip` 調到槍口附近、`muzzle` 設成 0 就會對上。
 
 ### 動作寫在哪裡
 
-- [`PlayerView.cs`](Assets/Scripts/Game/PlayerView.cs)：什麼時候用哪張圖、瞄準、後座力、受擊閃紅。
-- [`ReloadMotion.cs`](Assets/Scripts/Core/ReloadMotion.cs)：沒有 `reload` 圖時的換彈動作，依序是槍傾斜、抽出舊彈匣丟掉、伸手到 `pouch` 拿新的、裝上拍緊、槍擺正。
+- [`PlayerView.cs`](Assets/Scripts/Game/PlayerView.cs)：什麼時候用哪張圖、瞄準、受擊閃紅，把下面兩個動作套到圖上。
+- [`FireMotion.cs`](Assets/Scripts/Core/FireMotion.cs)：射擊動作。每一發槍往後頂再彈回、整個人被壓一下、槍口閃火光、彈出彈殼；連射時槍口慢慢抬高、左右晃，停火後歸位。
+- [`ReloadMotion.cs`](Assets/Scripts/Core/ReloadMotion.cs)：沒有 `reload` 圖時的換彈動作，依序是槍傾斜、抽出舊彈匣丟掉、伸手到 `pouch` 拿新的、彈匣在手上轉一圈、裝上拍緊、槍擺正。
 - [`Tools/build_characters.py`](Tools/build_characters.py)：建置時把 GIF 拆成 Unity 讀得懂的格子圖。
 
 `bunny` 現在用的是自己準備的圖，原圖放在 [`art-source/bunny`](art-source/bunny)（不會包進遊戲）。程式畫的那一版主角還留在 [`Figures.cs`](Assets/Scripts/Art/Figures.cs) 的 `Player…`，`bunny-gif` 用的就是它；要把它輸出成六張 PNG，指定一個新的資料夾：
@@ -209,6 +229,12 @@ dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters
 
 這個指令會蓋掉資料夾裡同名的圖，不要指到 `bunny`。
 
+## 換場景和敵人的圖
+
+背景、掩體、敵人、Boss、敵人的子彈、強化卡也都可以用 PNG 換掉：照 [`docs/assets.md`](docs/assets.md) 的檔名和大小，把圖放進 [`Assets/Resources/Themes/casino`](Assets/Resources/Themes/casino) 就好，不用改程式。沒放的圖會用程式畫的代替，所以可以一張一張補。
+
+`docs/assets.md` 後半有可以直接貼給生成式 AI 的說明和每張圖的提示詞。檔名清單寫在 [`ThemeImages.cs`](Assets/Scripts/Core/ThemeImages.cs)，檔名打錯測試會擋下來。
+
 ## 專案結構
 
 | 資料夾 | 內容 |
@@ -217,6 +243,8 @@ dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters
 | `Assets/Scripts/Art` | 用程式畫的造型和合成的音效，不依賴 Unity |
 | `Assets/Scripts/Game` | Unity 的畫面、輸入、介面、特效、聲音 |
 | `Assets/Resources/Characters` | 可以抽換的主角：圖片和關節位置 |
+| `Assets/Resources/Themes` | 可以抽換的場景、敵人、強化卡圖片 |
+| `docs/assets.md` | 所有可以換的圖：檔名、大小、對位，和給生成式 AI 的提示詞 |
 | `Assets/Editor` | 網頁版的建置程式、角色圖片的匯入設定 |
 | `Tests/Core.Tests` | 規則測試與自動試玩 |
 | `Tools` | 造型預覽、字型縮減、GIF 轉格子圖 |
