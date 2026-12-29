@@ -1,6 +1,6 @@
 # 素材清單
 
-遊戲裡所有可以用 PNG 換掉的圖。主題是「失控的霓虹賭場」：黑、酒紅、金為主，冷青色只用在敵人的攻擊，用剪影加輪廓光表現。
+遊戲裡所有可以用 PNG 換掉的圖。主題是「失控的霓虹賭場」。**畫風全部向主角看齊：日系動畫賽璐璐風**，有清楚的深色輪廓線、兩階明暗（一塊底色加一塊陰影），不要全黑的剪影。配色以酒紅、金、奶油色為主，敵人身上用冷青色點綴，和酒紅的主角、地板分開。
 
 - **主角**的圖放在 `Assets/StreamingAssets/Characters/bunny/`，遊戲現在就會讀。
 - **主角以外**的圖放在 `Assets/StreamingAssets/Themes/casino/`。
@@ -13,7 +13,9 @@
 
 - 一律 PNG、背景透明（只有背景圖不透明）。
 - **黑色不能被去背去掉。** 這個主題大部分是黑色，去背工具很容易把黑色當成背景一起清掉（上一版的槍和外套就是這樣破洞的）。產生圖的時候用亮綠色或洋紅色當底色再去背，或直接輸出帶透明度的 PNG；去背後放在白底上檢查，黑色的地方要完整。
-- 光從**畫面上方**來：輪廓光畫在上緣和朝上的邊，同一批圖方向一致，放在一起才不會怪。
+- 光從**畫面上方**來：亮面在上、陰影在下，同一批圖方向一致，放在一起才不會怪。
+- **不要太暗**：角色和敵人的主色用中等亮度（放在黑底上一眼看得出形狀和顏色）。大片純黑只用在輪廓線和很小的細節。
+- 主角的 `peek`、`duck` 和零件要是**同一個人、同一種上色方式**：產生時把已經滿意的那張當參考圖一起給 AI。
 - 表裡的「大小」是遊戲單位，整個畫面寬 16、高 9。遊戲只看圖的**高度**來決定大小，寬度照圖的比例走，所以像素可以比建議的大或小，只要比例一樣。
 - 「建議像素」是每單位 200 像素。最長邊不要超過 4096。
 - 檔名要完全照表，大小寫也要一樣。資料夾裡不能有表以外的檔案，測試會擋下來。
@@ -111,11 +113,13 @@
 You are making a 2D game sprite for a cover-shooter game set in a neon casino that has gone out of control.
 
 STYLE
-- Flat vector-like silhouette art. Shapes are solid dark fills with NO interior detail, no texture, no gradients inside the shape.
-- Form is described only by a thin bright rim light along the upper edges, as if lit by neon from above. Rim light is gold (#F2C14E) on top edges, with a weaker wine-red (#7A1230) rim on the left side.
-- Palette is strictly limited: near-black (#0B0A10, #15121C), wine red (#7A1230, #3A0A1C), gold (#F2C14E, #B8862B), cream highlights (#FFF1C9).
-- Cold cyan (#4FE3FF) is reserved for enemy attacks only. Do not use cyan, blue, green or purple anywhere unless this prompt says so.
-- Mood: stylish, sleek, confident, slightly menacing. Clean geometric shapes, readable at small size.
+- Japanese anime cel-shaded illustration, the same style as the attached reference character.
+- Clean dark outlines of even weight around every shape. Flat colors with exactly two tones per material: a base color and one darker shadow shape. A few small cream highlights. No gradients, no painterly texture, no photorealism, no 3D render look.
+- Light comes from above: lit surfaces on top, shadow shapes underneath.
+- MID-BRIGHT colors: the subject must be clearly readable on a black background. Pure black is only for outlines and tiny details, never for large areas.
+- Palette: wine red (#A3193F, shadow #6B0F2A), gold (#F2C14E, shadow #B8862B), cream (#FFF1C9), dark plum for dark parts (#3A2A44, never pure black).
+- Enemies and robots also use cold cyan (#4FE3FF) for eyes, lights and energy parts, and steel blue-grey (#6E7A99, shadow #474F6B) for metal bodies, so they stand apart from the wine-red heroine.
+- Mood: stylish, sleek, confident, slightly menacing. Simple readable shapes, readable at small size.
 - No text, no letters, no numbers, no logos, no watermark, no UI, no frame or border.
 
 OUTPUT
@@ -130,30 +134,30 @@ OUTPUT
 ```text
 OUTPUT
 - A full scene that fills the whole canvas edge to edge, fully opaque. No characters, no creatures, no furniture in the foreground.
-- The floor must stay dark and low-contrast so that black silhouettes with gold rim light are clearly visible on top of it.
+- Anime background painting style, but calmer than the characters: low saturation, soft and slightly blurred, darker than the characters so they pop in front of it. Not pure black: the floor is a dark wine-plum (#2A1420) and the wall a dark blue-plum (#1C1830).
 - Keep the outer 4% of the image free of important detail.
 ```
 
 ### 每張圖各自的說明
 
-主角（身體用你自己的圖；下面只列零件）：
+主角（身體用你自己的圖；下面只列零件。產生零件時把主角的圖當參考圖一起給 AI）：
 
 | 檔名 | 長寬比 | 提示詞 |
 |---|---|---|
-| `gun.png` | 1 : 2 直式 | `A gold submachine gun seen from the side, rotated so the muzzle points straight UP and the grip is at the bottom. No magazine inserted. Gold body with cream rim light, a few thin black lines.` |
+| `gun.png` | 1 : 2 直式 | `A gold submachine gun seen from the side, rotated so the muzzle points straight UP and the grip is at the bottom. No magazine inserted. Gold body with a darker gold shadow tone, dark plum grip, clean outlines.` |
 | `magazine.png` | 1 : 2.5 直式 | `A straight box magazine for a submachine gun, gold, standing upright with the end that goes into the gun at the TOP.` |
-| `upper_arm.png` | 1 : 3 直式 | `A single upper arm in a black tailcoat sleeve, hanging straight DOWN, shoulder at the top edge, elbow at the bottom edge. No hand, no body.` |
+| `upper_arm.png` | 1 : 3 直式 | `A single upper arm in a wine-red tailcoat sleeve (same jacket as the reference character), hanging straight DOWN, shoulder at the top edge, elbow at the bottom edge. No hand, no body.` |
 | `forearm.png` | 1 : 3 直式 | `A single forearm and hand in a long wine-red glove, hanging straight DOWN, elbow at the top edge, closed hand at the bottom. A thin gold band at the glove cuff. No body.` |
 | `muzzle_flash.png` | 7 : 6 橫式 | `A stylized muzzle flash, a spiky starburst flame shooting straight UP from the bottom center of the canvas. Gold outer flame, cream-white core. Flat shapes, no smoke.` |
-| `shell.png` | 1 : 2 直式 | `A single spent bullet casing, gold, standing upright, simple cylinder shape with cream rim light.` |
+| `shell.png` | 1 : 2 直式 | `A single spent bullet casing, gold, standing upright, simple cylinder shape.` |
 
 場景：
 
 | 檔名 | 長寬比 | 提示詞 |
 |---|---|---|
-| `background.png` | 16 : 9 橫式 | `Interior of a huge dark casino hall, straight-on view. The line where the back wall meets the floor is at exactly 27% from the top. Above the line: a row of slot machine silhouettes with small glowing wine-red and gold screens, and neon signs made of simple shapes (diamonds, rings, bars) in gold and wine red on a near-black wall. Below the line: a dark wine-black carpet with thin faint gold perspective lines converging toward the center of the wall line. Empty floor.` |
-| `background_portrait.png` | 9 : 16 直式 | `Same scene as a tall portrait image: interior of a huge dark casino hall, straight-on view. The line where the back wall meets the floor is at exactly 25% from the top. Above: slot machine silhouettes with glowing wine-red and gold screens and simple neon signs. Below: a long dark wine-black carpet with thin faint gold perspective lines converging toward the center of the wall line. Empty floor.` |
-| `cover_0.png` | 10 : 3 橫式 | `A casino gambling table flipped over on its side and used as a barricade, seen from behind (we see the underside of the tabletop facing the camera). Wide low shape that fills the whole canvas width and height, flat bottom edge resting on the ground. Near-black with a gold rim along the top edge, a wine-red felt panel inset, two gold diamond emblems. Intact, no damage.` |
+| `background.png` | 16 : 9 橫式 | `Interior of a huge dark casino hall, straight-on view. The line where the back wall meets the floor is at exactly 27% from the top. Above the line: a row of slot machines with softly glowing wine-red and gold screens, and neon signs made of simple shapes (diamonds, rings, bars) in gold and wine red on a dark blue-plum wall. Below the line: a dark wine-plum carpet with thin faint gold perspective lines converging toward the center of the wall line. Empty floor.` |
+| `background_portrait.png` | 9 : 16 直式 | `Same scene as a tall portrait image: interior of a huge dark casino hall, straight-on view. The line where the back wall meets the floor is at exactly 25% from the top. Above: slot machines with softly glowing wine-red and gold screens and simple neon signs on a dark blue-plum wall. Below: a long dark wine-plum carpet with thin faint gold perspective lines converging toward the center of the wall line. Empty floor.` |
+| `cover_0.png` | 10 : 3 橫式 | `A casino gambling table flipped over on its side and used as a barricade, seen from behind (we see the underside of the tabletop facing the camera). Wide low shape that fills the whole canvas width and height, flat bottom edge resting on the ground. Dark plum wood with a gold trim along the top edge, a wine-red felt panel inset, two gold diamond emblems. Intact, no damage.` |
 | `cover_1.png` | 10 : 3 橫式 | `The same flipped gambling table barricade, same size and position, now damaged: several bullet holes and two long cracks, small chips missing from the top edge.` |
 | `cover_2.png` | 10 : 3 橫式 | `The same flipped gambling table barricade, same size and position, now heavily broken: large chunks missing from the top edge so the top is jagged, deep cracks, felt panel torn.` |
 | `cover_3.png` | 10 : 3 橫式 | `The remains of the same gambling table after it is destroyed: only a few low splintered pieces and debris lying along the bottom edge of the canvas, nothing taller than 30% of the canvas height. The upper 70% of the canvas is empty background.` |
@@ -162,14 +166,14 @@ OUTPUT
 
 | 檔名 | 長寬比 | 提示詞 |
 |---|---|---|
-| `rusher.png` | 11 : 10 | `A small aggressive robot whose body is one big die (a rounded cube showing three glowing wine-red pips), facing the camera, with thin black arms and legs, leaning forward as if charging. The die body is in the exact center and takes up about 70% of the canvas height.` |
-| `rifleman.png` | 5 : 6 直式 | `A tall slim card-dealer robot facing the camera: tapered torso, round head with a flat dealer visor and one glowing wine-red eye slit, small wine-red bow tie. Its hand on the lower RIGHT side of the canvas is held out low, about to throw a playing card toward the camera. Torso centered in the canvas.` |
-| `shield.png` | 21 : 20 | `A stocky playing-card soldier robot facing the camera, standing with arms at its sides and NO shield. Rectangular body like a thick playing card with a small glowing wine-red diamond on its chest, small round head, short legs. Body centered in the canvas.` |
-| `shield_plate.png` | 7 : 10 直式 | `A single giant playing card used as a riot shield, upright, facing the camera. Near-black card with a gold rim, a wine-red inner panel and one large gold diamond symbol in the middle. No numbers or letters.` |
-| `boss.png` | 20 : 17 橫式 | `A giant menacing slot machine boss facing the camera, wide heavy body with a crown-like top and a lever arm on the right side. In the upper middle there is an EMPTY dark rectangular reel window: its center is at 50% from the left and 34% from the top, and it is about one quarter of the canvas width wide and one quarter of the canvas height tall. In the lower LEFT corner there is a coin chute pointing toward the camera. Gold trim, wine-red panels, near-black body.` |
-| `boss_shutter.png` | 1 : 1 | `A heavy armored metal shutter plate that covers a slot machine's reel window, rounded rectangle, near-black with gold rim and rivets, a wine-red diamond emblem in the middle. Fills the canvas.` |
+| `rusher.png` | 11 : 10 | `A small aggressive robot whose body is one big die (a rounded cream-white cube with three glowing cyan pips), facing the camera, with thin steel blue-grey arms and legs, leaning forward as if charging. The die body is in the exact center and takes up about 70% of the canvas height.` |
+| `rifleman.png` | 5 : 6 直式 | `A tall slim card-dealer robot facing the camera: tapered torso, steel blue-grey body, round head with a flat dealer visor and one glowing cyan eye slit, small gold bow tie. Its hand on the lower RIGHT side of the canvas is held out low, about to throw a playing card toward the camera. Torso centered in the canvas.` |
+| `shield.png` | 21 : 20 | `A stocky playing-card soldier robot facing the camera, standing with arms at its sides and NO shield. Rectangular cream-white body like a thick playing card with steel blue-grey limbs and a small glowing cyan diamond on its chest, small round head, short legs. Body centered in the canvas.` |
+| `shield_plate.png` | 7 : 10 直式 | `A single giant playing card used as a riot shield, upright, facing the camera. Cream-white card with a gold rim, a steel blue-grey inner panel and one large gold diamond symbol in the middle. No numbers or letters.` |
+| `boss.png` | 20 : 17 橫式 | `A giant menacing slot machine boss facing the camera, wide heavy body with a crown-like top and a lever arm on the right side. In the upper middle there is an EMPTY dark rectangular reel window: its center is at 50% from the left and 34% from the top, and it is about one quarter of the canvas width wide and one quarter of the canvas height tall. In the lower LEFT corner there is a coin chute pointing toward the camera. Gold trim, steel blue-grey body with dark plum panels, glowing cyan lights.` |
+| `boss_shutter.png` | 1 : 1 | `A heavy armored metal shutter plate that covers a slot machine's reel window, rounded rectangle, steel blue-grey with gold rim and rivets, a cyan diamond emblem in the middle. Fills the canvas.` |
 | `boss_reels.png` | 1 : 1 | `Three slot machine reels side by side, spinning fast with vertical motion blur so the symbols are unreadable streaks of gold and wine red, glowing brightly, inside a rounded rectangle window. Fills the canvas.` |
-| `boss_777.png` | 1 : 1 | `Three slot machine reels side by side, stopped, each showing a bold number 7. The sevens are glowing cold cyan (#4FE3FF) on near-black reels, in a rounded rectangle window with a gold rim. Fills the canvas. (Numbers are allowed in this image only.)` |
+| `boss_777.png` | 1 : 1 | `Three slot machine reels side by side, stopped, each showing a bold number 7. The sevens are glowing cold cyan (#4FE3FF) on dark plum reels, in a rounded rectangle window with a gold rim. Fills the canvas. (Numbers are allowed in this image only.)` |
 
 敵人的攻擊和特效：
 
@@ -177,18 +181,18 @@ OUTPUT
 |---|---|---|
 | `shot.png` | 1 : 1 | `A single playing card flying toward the camera, tilted about 25 degrees, solid glowing cold cyan (#4FE3FF) with a soft cyan halo around it. No symbols on the card. The card takes up about 45% of the canvas, centered.` |
 | `shot_ultimate.png` | 1 : 1 | `A burst of three glowing cold cyan (#4FE3FF) playing cards fanned out and flying toward the camera, with a strong cyan halo. Centered, takes up about 70% of the canvas.` |
-| `coin.png` | 1 : 1 | `A single casino coin seen flat from the front, a perfect circle, gold with a cream rim light on the upper edge and a simple diamond shape embossed in the middle. Fills the canvas.` |
+| `coin.png` | 1 : 1 | `A single casino coin seen flat from the front, a perfect circle, bright gold with a darker gold shadow on the lower half and a simple diamond shape embossed in the middle. Fills the canvas.` |
 
 強化卡：
 
 | 檔名 | 長寬比 | 提示詞 |
 |---|---|---|
-| `card_back.png` | 41 : 48 直式 | `The back of a luxurious playing card, upright rounded rectangle that fills the canvas. Near-black with a thin gold border and a symmetrical wine-red and gold geometric diamond pattern.` |
-| `card_front.png` | 41 : 48 直式 | `The blank front of a luxurious playing card, upright rounded rectangle that fills the canvas. Plain dark near-black face with a thin gold border and small gold corner ornaments. The whole middle area is left empty and plain.` |
-| `icon_damage.png` | 1 : 1 | `Icon: one large bullet pointing up. Gold with cream rim light.` |
-| `icon_fireRate.png` | 1 : 1 | `Icon: three bullets side by side pointing up. Gold with cream rim light.` |
+| `card_back.png` | 41 : 48 直式 | `The back of a luxurious playing card, upright rounded rectangle that fills the canvas. Wine red with a thin gold border and a symmetrical gold geometric diamond pattern.` |
+| `card_front.png` | 41 : 48 直式 | `The blank front of a luxurious playing card, upright rounded rectangle that fills the canvas. Plain dark plum face with a thin gold border and small gold corner ornaments. The whole middle area is left empty and plain.` |
+| `icon_damage.png` | 1 : 1 | `Icon: one large bullet pointing up. Bright gold.` |
+| `icon_fireRate.png` | 1 : 1 | `Icon: three bullets side by side pointing up. Bright gold.` |
 | `icon_magazine.png` | 1 : 1 | `Icon: a gun magazine with three bullets visible, upright. Gold and wine red.` |
-| `icon_reload.png` | 1 : 1 | `Icon: two curved arrows forming a circle (reload symbol). Gold with cream rim light.` |
+| `icon_reload.png` | 1 : 1 | `Icon: two curved arrows forming a circle (reload symbol). Bright gold.` |
 | `icon_pierce.png` | 1 : 1 | `Icon: a gold arrow flying to the right through two thin vertical plates.` |
 | `icon_repair.png` | 1 : 1 | `Icon: a small flipped gambling table barricade with a gold plus sign on it.` |
 | `icon_heal.png` | 1 : 1 | `Icon: a wine-red heart with a gold plus sign in the middle.` |
