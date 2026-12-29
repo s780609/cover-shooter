@@ -27,7 +27,7 @@ namespace CoverShooter.Game
             Balance balance = JsonUtility.FromJson<Balance>(json.text);
 
             CreateCameras();
-            pointer = new PointerInput(layout);
+            pointer = new PointerInput(layout, balance.controls.touchAimSpeed);
             session = new GameSession(balance, Environment.TickCount);
 
             // 會震動的東西放 World，介面放 Overlay
@@ -88,18 +88,18 @@ namespace CoverShooter.Game
             session.Tick(effects.TimeWarp.Apply(dt), new PlayerInput
             {
                 Held = pointer.Held && !hud.IsPressingButton,
-                AimX = pointer.Position.x,
-                AimY = pointer.Position.y,
+                AimX = pointer.Aim.x,
+                AimY = pointer.Aim.y,
             });
 
             // 先更新畫面再放特效，剛探頭的第一發才會從轉好方向的槍口射出
-            world.Sync(session, pointer.Position, dt);
+            world.Sync(session, pointer.Aim, dt);
             List<GameEvent> events = session.DrainEvents();
             effects.Handle(events);
             sfx.Handle(events);
 
             effects.Update(session, dt);
-            hud.Sync(session, pointer.Position, dt);
+            hud.Sync(session, pointer.Aim, dt);
             // 戰鬥中用遊戲的準心代替系統游標
             Cursor.visible = session.Phase != SessionPhase.Fighting || !pointer.Inside;
         }
@@ -136,10 +136,12 @@ namespace CoverShooter.Game
                     return;
                 case HudAction.Start:
                     sfx.Initialize();
+                    pointer.CenterAim();
                     session.Start();
                     break;
                 case HudAction.Restart:
                     effects.Clear();
+                    pointer.CenterAim();
                     session.Restart(Environment.TickCount);
                     break;
                 case HudAction.ToggleSound:

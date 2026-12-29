@@ -122,5 +122,8 @@
     "hitStopSeconds": 0.08,
     "slowMotionSeconds": 0.4,
     "slowMotionScale": 0.3
+  },
+  "controls": {
+    "touchAimSpeed": 1.5
   }
 }

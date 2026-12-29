@@ -99,6 +99,7 @@ namespace CoverShooter.Tests
             Assert.That(b.waves.All(w => w.groups.All(g => g.count > 0)), Is.True);
             Assert.That(b.waves.Last().boss, Is.True, "最後一波要是 Boss");
             Assert.That(b.effects.slowMotionScale, Is.InRange(0f, 1f));
+            Assert.That(b.controls.touchAimSpeed, Is.InRange(0.5f, 4f));
         }
     }
 }

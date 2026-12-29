@@ -17,6 +17,7 @@ namespace CoverShooter.Core
         /// <summary>敵人出場的橫向範圍：-spawnHalfWidth 到 spawnHalfWidth。</summary>
         public float spawnHalfWidth;
         public EffectsBalance effects;
+        public ControlsBalance controls;
     }
 
     [Serializable]
@@ -127,5 +128,12 @@ namespace CoverShooter.Core
         public float hitStopSeconds;
         public float slowMotionSeconds;
         public float slowMotionScale;
+    }
+
+    [Serializable]
+    public class ControlsBalance
+    {
+        /// <summary>觸控時，手指拖 1 單位準星移動幾單位。</summary>
+        public float touchAimSpeed;
     }
 }
