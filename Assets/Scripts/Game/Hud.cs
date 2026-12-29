@@ -62,7 +62,7 @@ namespace CoverShooter.Game
             root.sizeDelta = new Vector2(ScreenLayout.GameWidth, ScreenLayout.GameHeight) * UnitsPerGameUnit;
             root.localScale = Vector3.one / UnitsPerGameUnit;
 
-            shade = NewImage("Shade", root, 0f, 0f, 1700f, 1000f, ShapeFactory.Square, new Color(0.03f, 0.05f, 0.1f, 0.72f)).gameObject;
+            shade = NewImage("Shade", root, 0f, 0f, 1700f, 1000f, ShapeFactory.Square, new Color(0.03f, 0.05f, 0.1f, 0.8f)).gameObject;
 
             // 戰鬥中的資訊
             fightScreen = NewGroup("Fight", root);
@@ -97,11 +97,11 @@ namespace CoverShooter.Game
 
             // 開始畫面
             startScreen = NewGroup("Start", root);
-            NewText("Title", startScreen.transform, 0f, 235f, 1200f, 150f, 110, TextAnchor.MiddleCenter, TextColor).text = "掩體射擊";
-            NewText("Story", startScreen.transform, 0f, 135f, 1200f, 50f, 32, TextAnchor.MiddleCenter, AccentColor).text = "工地機械失控了，守住你的掩體！";
-            NewText("Help", startScreen.transform, 0f, 5f, 1200f, 170f, 32, TextAnchor.MiddleCenter, TextColor).text =
+            NewText("Title", startScreen.transform, 0f, 275f, 1200f, 150f, 110, TextAnchor.MiddleCenter, TextColor).text = "掩體射擊";
+            NewText("Story", startScreen.transform, 0f, 175f, 1200f, 50f, 32, TextAnchor.MiddleCenter, AccentColor).text = "工地機械失控了，守住你的掩體！";
+            NewText("Help", startScreen.transform, 0f, 45f, 1200f, 170f, 32, TextAnchor.MiddleCenter, TextColor).text =
                 "按住：探頭射擊，朝指標位置開火\n放開：縮回掩體，自動換彈\n看到紅線和紅色子彈，就趕快放開";
-            NewButton("StartButton", startScreen.transform, 0f, -175f, 340f, 100f, "開始", HudAction.Start);
+            NewButton("StartButton", startScreen.transform, 0f, -130f, 340f, 100f, "開始", HudAction.Start);
 
             // 三選一
             chooseScreen = NewGroup("Choose", root);
@@ -115,7 +115,7 @@ namespace CoverShooter.Game
             endDetail = NewText("Detail", endScreen.transform, 0f, 70f, 1300f, 60f, 36, TextAnchor.MiddleCenter, MutedColor);
             NewButton("RestartButton", endScreen.transform, 0f, -110f, 340f, 100f, "再玩一次", HudAction.Restart);
 
-            banner = NewText("Banner", root, 0f, 150f, 1400f, 120f, 76, TextAnchor.MiddleCenter, Color.white);
+            banner = NewText("Banner", root, 0f, 255f, 1400f, 90f, 64, TextAnchor.MiddleCenter, Color.white);
 
             HudButton sound = NewButton("Sound", root, 700f, 405f, 150f, 54f, "音效 開", HudAction.ToggleSound);
             sound.SetColor(PanelColor);
@@ -408,7 +408,7 @@ namespace CoverShooter.Game
             public Bar(Hud hud, Transform parent, string label, float x, float y, Color color)
                 : this(hud, parent, x, y, BarWidth, 26f, color)
             {
-                hud.NewText(label, parent, x - BarWidth / 2f + 38f, y, 60f, 30f, 22, TextAnchor.MiddleCenter, Color.white);
+                hud.NewText("Label", parent, x - BarWidth / 2f + 12f, y, 0f, 30f, 20, TextAnchor.MiddleLeft, DarkText).text = label;
                 value = hud.NewText("Value", parent, x + BarWidth / 2f + 46f, y, 70f, 30f, 26, TextAnchor.MiddleLeft, TextColor);
             }
 

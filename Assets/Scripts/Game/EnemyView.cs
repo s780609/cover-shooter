@@ -139,7 +139,8 @@ namespace CoverShooter.Game
             root.transform.localScale = Vector3.one * p.Scale;
             group.sortingOrder = baseOrder + Mathf.RoundToInt((1f - enemy.Depth) * 1000f);
 
-            bodyFlash.color = new Color(1f, 1f, 1f, flash * 0.85f);
+            // Boss 很大又一直被打，閃太亮會刺眼
+            bodyFlash.color = new Color(1f, 1f, 1f, flash * (enemy.Kind == EnemyKind.Boss ? 0.25f : 0.85f));
             SyncHealthBar();
             if (plate != null)
                 SyncShield(dt);

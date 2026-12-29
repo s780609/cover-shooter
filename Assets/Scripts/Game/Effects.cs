@@ -65,9 +65,9 @@ namespace CoverShooter.Game
             hurt = Mathf.Max(0f, hurt - dt * 2f);
             bool fighting = session.Phase == SessionPhase.Fighting;
             bool danger = fighting && session.Defender.Health < session.Defender.MaxHealth * 0.3f;
-            float pulse = danger ? 0.3f + 0.12f * Mathf.Sin(Time.time * 5f) : 0f;
+            float pulse = danger ? 0.22f + 0.08f * Mathf.Sin(Time.time * 5f) : 0f;
             Color color = HurtColor;
-            color.a = Mathf.Max(hurt * 0.85f, pulse);
+            color.a = Mathf.Max(hurt * 0.5f, pulse);
             vignette.color = color;
 
             shakeTime = Mathf.Max(0f, shakeTime - dt);

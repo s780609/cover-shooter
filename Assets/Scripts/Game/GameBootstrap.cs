@@ -7,7 +7,7 @@ namespace CoverShooter.Game
 {
     /// <summary>
     /// 場景裡唯一的物件，其他東西都由它在執行時建立。
-    /// 每次更新：讀輸入 → 推進規則 → 播放事件的特效與音效 → 更新畫面。
+    /// 每次更新：讀輸入 → 推進規則 → 更新畫面 → 播放事件的特效與音效。
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -60,11 +60,12 @@ namespace CoverShooter.Game
                 AimY = pointer.Position.y,
             });
 
+            // 先更新畫面再放特效，剛探頭的第一發才會從轉好方向的槍口射出
+            world.Sync(session, pointer.Position, dt);
             List<GameEvent> events = session.DrainEvents();
             effects.Handle(events);
             sfx.Handle(events);
 
-            world.Sync(session, pointer.Position, dt);
             effects.Update(session, dt);
             hud.Sync(session, pointer.Position, dt);
         }
