@@ -8,6 +8,8 @@ namespace CoverShooter.Game
     /// <summary>一個敵人的畫面。狀態要一眼看得出來：槍兵瞄準線、盾牌舉放、Boss 核心開合與蓄力圈。</summary>
     public sealed class EnemyView
     {
+        private static readonly Color FarTint = new Color(0.5f, 0.45f, 0.65f);
+
         private const float PixelsPerUnit = 128f;
         private const float BossPixelsPerUnit = 110f;
         // 冷青色只留給敵人的攻擊：瞄準線、蓄力圈、子彈
@@ -44,6 +46,12 @@ namespace CoverShooter.Game
             group = root.AddComponent<SortingGroup>();
 
             body = ShapeFactory.NewRenderer("Body", root.transform, BodySprite(enemy.Kind, false), 0);
+            // 腳下的影子，讓敵人站在地板上而不是浮著
+            float width = body.sprite.rect.width / body.sprite.pixelsPerUnit, height = body.sprite.rect.height / body.sprite.pixelsPerUnit;
+            SpriteRenderer shadow = ShapeFactory.NewRenderer("Shadow", root.transform, ShapeFactory.Circle, -1);
+            shadow.color = new Color(0f, 0f, 0f, 0.45f);
+            shadow.transform.localPosition = new Vector3(0f, -height * 0.47f, 0f);
+            shadow.transform.localScale = new Vector3(width * 0.85f, width * 0.16f, 1f);
             if (enemy.Kind == EnemyKind.Boss)
             {
                 core = ShapeFactory.NewRenderer("Core", root.transform, CoreSprite, 1);
@@ -144,6 +152,10 @@ namespace CoverShooter.Game
             root.transform.localPosition = new Vector3(p.X + shiver * p.Scale, p.Y + (bob - strike) * p.Scale, 0f);
             root.transform.localScale = Vector3.one * p.Scale;
             group.sortingOrder = baseOrder + Mathf.RoundToInt((1f - enemy.Depth) * 1000f);
+
+            // 越遠越暗、偏冷色，做出景深；Boss 的顏色另外管
+            if (enemy.Kind != EnemyKind.Boss)
+                body.color = Color.Lerp(Color.white, FarTint, Mathf.Clamp01((1f - p.Scale) / 0.6f) * 0.5f);
 
             // Boss 很大又一直被打，閃太亮會刺眼
             bodyFlash.color = new Color(1f, 1f, 1f, flash * (enemy.Kind == EnemyKind.Boss ? 0.25f : 0.85f));

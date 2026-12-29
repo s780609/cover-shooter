@@ -41,6 +41,10 @@ namespace CoverShooter.Game
             player.SetParent(root, false);
             player.localPosition = basePosition = duckPosition;
             player.localScale = Vector3.one * rig.scale;
+            SpriteRenderer shadow = ShapeFactory.NewRenderer("Shadow", player, ShapeFactory.Circle, order - 1);
+            shadow.color = new Color(0f, 0f, 0f, 0.5f);
+            shadow.transform.localPosition = new Vector3(0f, rig.groundY, 0f);
+            shadow.transform.localScale = new Vector3(1.3f, 0.26f, 1f);
             body = ShapeFactory.NewRenderer("Body", player, skin.Duck.Frames[0], order);
             dropped = ShapeFactory.NewRenderer("DroppedMagazine", player, skin.Magazine, order + 1);
             gun = ShapeFactory.NewRenderer("Gun", player, skin.Gun, order + 2);
