@@ -361,6 +361,14 @@ namespace CoverShooter.Game
 
             public void SetColor(Color value) => color = value;
 
+            /// <summary>整塊換成一張圖，不再用圓角色塊。</summary>
+            public void SetPicture(Sprite sprite)
+            {
+                image.sprite = sprite;
+                image.type = Image.Type.Simple;
+                color = Color.white;
+            }
+
             public void ShowState(bool hovered, bool pressed)
             {
                 image.color = pressed ? Color.Lerp(color, Color.black, 0.2f) : hovered ? Color.Lerp(color, Color.white, 0.15f) : color;
@@ -379,6 +387,9 @@ namespace CoverShooter.Game
             {
                 HudButton button = hud.NewButton("Card", parent, x, -20f, 410f, 480f, "", action);
                 button.SetColor(PanelColor);
+                Sprite front = ThemeArt.Get(ThemeImages.CardFront);
+                if (front != null)
+                    button.SetPicture(front);
                 Transform panel = button.Label.transform.parent;
                 root = panel.gameObject;
                 icon = NewImage("Icon", panel, 0f, 95f, 190f, 190f, null, Color.white);
@@ -393,7 +404,7 @@ namespace CoverShooter.Game
                     return;
                 shownId = offer.Id;
                 string id = offer.Id;
-                icon.sprite = ShapeFactory.Figure("icon/" + id, () => Icons.Upgrade(id), 160f);
+                icon.sprite = ThemeArt.Get(ThemeImages.Icon(id), () => ShapeFactory.Figure("icon/" + id, () => Icons.Upgrade(id), 160f));
                 title.text = offer.Title;
                 description.text = offer.Description;
             }

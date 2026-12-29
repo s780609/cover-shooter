@@ -11,7 +11,7 @@ namespace CoverShooter.Tests
     /// <summary>檢查 Assets/Resources/Characters 底下的每個角色資料夾。</summary>
     public class CharacterFileTests
     {
-        private static readonly string[] Parts = { "upper_arm", "forearm", "gun", "magazine" };
+        private static readonly string[] Parts = { "upper_arm", "forearm", "gun", "magazine", "muzzle_flash", "shell" };
         /// <summary>整個身體的圖，可以是 PNG 或 GIF。</summary>
         private static readonly string[] Bodies = { "peek", "duck", "reload" };
         private static readonly string[] DefaultImages = { "peek", "duck", "upper_arm", "forearm", "gun", "magazine" };

@@ -18,6 +18,8 @@ namespace CoverShooter.Game
         public const int EffectOrder = 1200;
 
         private static readonly Vector2 CoverPosition = new Vector2(0f, -3.05f);
+        /// <summary>自己放的掩體圖，底邊貼在這個高度。</summary>
+        private const float CoverGroundY = -4f;
         /// <summary>敵人瞄準與子彈飛向的位置。</summary>
         private static readonly Vector2 TargetPosition = new Vector2(0f, -2.75f);
 
@@ -40,18 +42,24 @@ namespace CoverShooter.Game
             this.balance = balance;
 
             SpriteRenderer background = ShapeFactory.NewRenderer("Background", root,
-                ShapeFactory.Picture("background", () => Scenery.Background(90f)), BackgroundOrder);
+                ThemeArt.Get(ThemeImages.Background, () => ShapeFactory.Picture("background", () => Scenery.Background(90f))), BackgroundOrder);
             // 比畫面大一點，震動時才不會露出邊緣
             background.transform.localScale = Vector3.one * 1.08f;
 
+            // 四張掩體要一起換：自己放的圖對位點在底邊，和程式畫的不一樣，不能混用
+            bool ownCover = true;
+            for (int i = 0; i < coverSprites.Length; i++)
+                ownCover &= ThemeArt.Has(ThemeImages.Cover(i));
             for (int i = 0; i < coverSprites.Length; i++)
             {
                 int stage = i;
-                coverSprites[i] = ShapeFactory.Figure("cover" + i, () => Figures.Cover(stage), 128f);
+                coverSprites[i] = ownCover
+                    ? ThemeArt.Get(ThemeImages.Cover(stage))
+                    : ShapeFactory.Figure("cover" + i, () => Figures.Cover(stage), 128f);
             }
             cover = ShapeFactory.NewRenderer("Cover", root, coverSprites[0], CoverOrder);
-            cover.transform.localPosition = CoverPosition;
-            cover.transform.localScale = Vector3.one * 1.15f;
+            cover.transform.localPosition = ownCover ? new Vector2(0f, CoverGroundY) : CoverPosition;
+            cover.transform.localScale = Vector3.one * (ownCover ? 1f : 1.15f);
 
             player = new PlayerView(root, character, PlayerOrder);
 
@@ -120,10 +128,11 @@ namespace CoverShooter.Game
                 flying.Add(shot);
                 if (!shots.TryGetValue(shot, out ShotView view))
                 {
+                    bool ultimate = shot.Damage >= balance.boss.ultimateDamage;
                     Vector2 origin = enemies.TryGetValue(shot.EnemyId, out EnemyView shooter)
-                        ? shooter.MuzzlePosition(shot.Damage >= balance.boss.ultimateDamage)
+                        ? shooter.MuzzlePosition(ultimate)
                         : new Vector2(0f, 1f);
-                    shots[shot] = view = new ShotView(shot, origin, root, ShotOrder);
+                    shots[shot] = view = new ShotView(shot, origin, root, ShotOrder, ultimate);
                 }
                 view.Sync(TargetPosition);
             }

@@ -218,6 +218,12 @@ dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters
 
 這個指令會蓋掉資料夾裡同名的圖，不要指到 `bunny`。
 
+## 換場景和敵人的圖
+
+背景、掩體、敵人、Boss、敵人的子彈、強化卡也都可以用 PNG 換掉：照 [`docs/assets.md`](docs/assets.md) 的檔名和大小，把圖放進 [`Assets/Resources/Themes/casino`](Assets/Resources/Themes/casino) 就好，不用改程式。沒放的圖會用程式畫的代替，所以可以一張一張補。
+
+`docs/assets.md` 後半有可以直接貼給生成式 AI 的說明和每張圖的提示詞。檔名清單寫在 [`ThemeImages.cs`](Assets/Scripts/Core/ThemeImages.cs)，檔名打錯測試會擋下來。
+
 ## 專案結構
 
 | 資料夾 | 內容 |
@@ -226,6 +232,8 @@ dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters
 | `Assets/Scripts/Art` | 用程式畫的造型和合成的音效，不依賴 Unity |
 | `Assets/Scripts/Game` | Unity 的畫面、輸入、介面、特效、聲音 |
 | `Assets/Resources/Characters` | 可以抽換的主角：圖片和關節位置 |
+| `Assets/Resources/Themes` | 可以抽換的場景、敵人、強化卡圖片 |
+| `docs/assets.md` | 所有可以換的圖：檔名、大小、對位，和給生成式 AI 的提示詞 |
 | `Assets/Editor` | 網頁版的建置程式、角色圖片的匯入設定 |
 | `Tests/Core.Tests` | 規則測試與自動試玩 |
 | `Tools` | 造型預覽、字型縮減、GIF 轉格子圖 |

@@ -49,6 +49,16 @@ namespace CoverShooter.Core
                 (b, w, d) => d.Heal(b.healAmount)),
         };
 
+        /// <summary>每一種強化的 Id。</summary>
+        public static IEnumerable<string> Ids
+        {
+            get
+            {
+                foreach (Definition definition in All)
+                    yield return definition.Id;
+            }
+        }
+
         /// <summary>隨機抽三個不重複、而且現在選了有效果的強化。</summary>
         public static List<UpgradeOption> CreateOffers(UpgradeBalance b, Weapon weapon, Defender defender, Random random)
         {

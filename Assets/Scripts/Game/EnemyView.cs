@@ -75,9 +75,9 @@ namespace CoverShooter.Game
             }
         }
 
-        private static Sprite CoreSprite => ShapeFactory.Figure("bossCore", Figures.BossCore, BossPixelsPerUnit);
+        private static Sprite CoreSprite => ThemeArt.Get(ThemeImages.BossReels, () => ShapeFactory.Figure("bossCore", Figures.BossCore, BossPixelsPerUnit));
 
-        private static Sprite ArmorSprite => ShapeFactory.Figure("bossArmor", Figures.BossArmor, BossPixelsPerUnit);
+        private static Sprite ArmorSprite => ThemeArt.Get(ThemeImages.BossShutter, () => ShapeFactory.Figure("bossArmor", Figures.BossArmor, BossPixelsPerUnit));
 
         public static void Preload()
         {
@@ -229,28 +229,35 @@ namespace CoverShooter.Game
         {
             float ppu = kind == EnemyKind.Boss ? BossPixelsPerUnit : PixelsPerUnit;
             System.Func<Drawing> draw;
+            ThemeImage image;
             switch (kind)
             {
                 case EnemyKind.Rusher:
                     draw = Figures.Rusher;
+                    image = ThemeImages.Rusher;
                     break;
                 case EnemyKind.Rifleman:
                     draw = Figures.Rifleman;
+                    image = ThemeImages.Rifleman;
                     break;
                 case EnemyKind.Shield:
                     draw = Figures.ShieldBody;
+                    image = ThemeImages.Shield;
                     break;
                 default:
                     draw = Figures.BossBody;
+                    image = ThemeImages.Boss;
                     break;
             }
             string key = "enemy" + kind;
-            return white ? ShapeFactory.FigureWhite(key, draw, ppu) : ShapeFactory.Figure(key, draw, ppu);
+            return white
+                ? ThemeArt.GetWhite(image, () => ShapeFactory.FigureWhite(key, draw, ppu))
+                : ThemeArt.Get(image, () => ShapeFactory.Figure(key, draw, ppu));
         }
 
         private static Sprite PlateSprite(bool white) => white
-            ? ShapeFactory.FigureWhite("plate", Figures.ShieldPlate, PixelsPerUnit)
-            : ShapeFactory.Figure("plate", Figures.ShieldPlate, PixelsPerUnit);
+            ? ThemeArt.GetWhite(ThemeImages.ShieldPlate, () => ShapeFactory.FigureWhite("plate", Figures.ShieldPlate, PixelsPerUnit))
+            : ThemeArt.Get(ThemeImages.ShieldPlate, () => ShapeFactory.Figure("plate", Figures.ShieldPlate, PixelsPerUnit));
     }
 
     /// <summary>飛向玩家的子彈，越靠近越大；傷害越高也越大。</summary>
@@ -258,17 +265,23 @@ namespace CoverShooter.Game
     {
         private readonly Shot shot;
         private readonly Vector2 origin;
-        private readonly SpriteRenderer glow, center;
+        private readonly SpriteRenderer glow;
         private readonly float size;
+        private readonly bool picture;
 
-        public ShotView(Shot shot, Vector2 origin, Transform parent, int order)
+        public ShotView(Shot shot, Vector2 origin, Transform parent, int order, bool ultimate)
         {
             this.shot = shot;
             this.origin = origin;
             size = Mathf.Clamp(0.25f + shot.Damage / 120f, 0.3f, 1.6f);
-            glow = ShapeFactory.NewRenderer("Shot", parent, ShapeFactory.Circle, order);
+            Sprite card = ThemeArt.Get(ThemeImages.Shot);
+            Sprite image = ultimate ? ThemeArt.Get(ThemeImages.ShotUltimate) ?? card : card;
+            picture = image != null;
+            glow = ShapeFactory.NewRenderer("Shot", parent, image ?? ShapeFactory.Circle, order);
+            if (picture)
+                return;
             glow.color = new Color(1f, 0.3f, 0.3f, 0.9f);
-            center = ShapeFactory.NewRenderer("Center", glow.transform, ShapeFactory.Circle, order + 1);
+            SpriteRenderer center = ShapeFactory.NewRenderer("Center", glow.transform, ShapeFactory.Circle, order + 1);
             center.color = new Color(1f, 0.95f, 0.75f);
             center.transform.localScale = Vector3.one * 0.55f;
         }
@@ -278,6 +291,9 @@ namespace CoverShooter.Game
             float t = 1f - Mathf.Clamp01(shot.TimeToImpact / shot.TravelSeconds);
             glow.transform.localPosition = Vector2.Lerp(origin, target, t);
             glow.transform.localScale = Vector3.one * (size * Mathf.Lerp(0.5f, 1.15f, t));
+            // 自己放的圖是一張牌，邊飛邊轉
+            if (picture)
+                glow.transform.localRotation = Quaternion.Euler(0f, 0f, t * 540f);
         }
 
         public void Destroy() => Object.Destroy(glow.gameObject);
