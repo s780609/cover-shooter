@@ -59,6 +59,8 @@ namespace CoverShooter.Game
             // 文字用兩倍解析度產生，放大到全螢幕才清楚
             canvasObject.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 2f;
             var root = (RectTransform)canvasObject.transform;
+            // 畫布剛建立時是螢幕模式，Unity 可能已經改過它的位置，要在切換後重設
+            root.localPosition = Vector3.zero;
             root.sizeDelta = new Vector2(ScreenLayout.GameWidth, ScreenLayout.GameHeight) * UnitsPerGameUnit;
             root.localScale = Vector3.one / UnitsPerGameUnit;
 

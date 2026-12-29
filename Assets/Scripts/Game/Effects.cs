@@ -284,9 +284,11 @@ namespace CoverShooter.Game
             {
                 var root = new GameObject("Numbers", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
                 root.transform.SetParent(parent, false);
-                root.transform.localScale = Vector3.one / UnitsPerGameUnit;
                 var canvas = root.GetComponent<Canvas>();
                 canvas.renderMode = RenderMode.WorldSpace;
+                // 要在切換成 World Space 之後設定，理由同 Hud
+                root.transform.localPosition = Vector3.zero;
+                root.transform.localScale = Vector3.one / UnitsPerGameUnit;
                 canvas.sortingOrder = order;
                 root.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 2f;
 

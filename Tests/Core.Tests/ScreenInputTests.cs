@@ -3,6 +3,63 @@ using NUnit.Framework;
 
 namespace CoverShooter.Tests
 {
+    public class TouchPickerTests
+    {
+        private TouchPicker picker;
+
+        [SetUp]
+        public void SetUp() => picker = new TouchPicker();
+
+        private static TouchPoint Touch(int id, float x) => new TouchPoint { Id = id, X = x, Y = x * 2f };
+
+        [Test]
+        public void OneFinger_IsFollowedUntilReleased()
+        {
+            picker.Update(new[] { Touch(1, 10f) });
+            Assert.That(picker.Pressed && picker.StartedNew, Is.True);
+
+            picker.Update(new[] { Touch(1, 20f) });
+            Assert.That(picker.Pressed, Is.True);
+            Assert.That(picker.StartedNew, Is.False);
+            Assert.That(picker.X, Is.EqualTo(20f));
+            Assert.That(picker.Y, Is.EqualTo(40f));
+
+            picker.Update(new TouchPoint[0]);
+            Assert.That(picker.Pressed, Is.False);
+            Assert.That(picker.X, Is.EqualTo(20f), "放開後要記得位置，按鈕才知道在哪裡放開");
+        }
+
+        [Test]
+        public void SecondFinger_TakesOver_AndFirstFingerNoLongerMatters()
+        {
+            picker.Update(new[] { Touch(1, 10f) });
+
+            picker.Update(new[] { Touch(1, 10f), Touch(2, 50f) });
+            Assert.That(picker.X, Is.EqualTo(50f));
+            Assert.That(picker.StartedNew, Is.True);
+
+            picker.Update(new[] { Touch(2, 60f) });
+            Assert.That(picker.Pressed, Is.True);
+            Assert.That(picker.X, Is.EqualTo(60f));
+        }
+
+        [Test]
+        public void ReleasingTheActiveFinger_Releases_EvenIfAnotherStaysDown()
+        {
+            picker.Update(new[] { Touch(1, 10f) });
+            picker.Update(new[] { Touch(1, 10f), Touch(2, 50f) });
+
+            picker.Update(new[] { Touch(1, 10f) });
+            Assert.That(picker.Pressed, Is.False, "放開就要縮回");
+            picker.Update(new[] { Touch(1, 10f) });
+            Assert.That(picker.Pressed, Is.False, "留在螢幕上的舊手指不能讓角色又探頭");
+
+            picker.Update(new[] { Touch(1, 10f), Touch(3, 70f) });
+            Assert.That(picker.Pressed, Is.True);
+            Assert.That(picker.X, Is.EqualTo(70f));
+        }
+    }
+
     public class PointerGateTests
     {
         private PointerGate gate;

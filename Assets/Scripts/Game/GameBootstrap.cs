@@ -45,6 +45,7 @@ namespace CoverShooter.Game
             AudioListener.pause = layout.IsPortrait;
             if (layout.IsPortrait)
             {
+                Cursor.visible = true;
                 LosePointer();
                 return;
             }
@@ -68,6 +69,8 @@ namespace CoverShooter.Game
 
             effects.Update(session, dt);
             hud.Sync(session, pointer.Position, dt);
+            // 戰鬥中用遊戲的準心代替系統游標
+            Cursor.visible = session.Phase != SessionPhase.Fighting || !pointer.Inside;
         }
 
         private void OnApplicationFocus(bool hasFocus)

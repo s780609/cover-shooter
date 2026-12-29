@@ -21,6 +21,7 @@
 - 看到紅色瞄準線變粗、閃爍，或紅色子彈飛過來，就放開。
 - 盾兵舉盾時幾乎打不動，等盾牌放下再打。
 - Boss 胸口核心打開時是在蓄力大招，集中打核心可以打斷它。
+- 同時按兩根手指時，以最後按下的那根為準，它放開就縮回。
 - 每波結束可以三選一強化，只在這一局有效。
 
 ## 第一次設定
@@ -185,7 +186,7 @@ python3 Tools/build_font.py
 | `unity-builder`，訊息提到 license、activation 或 serial | 授權過期，或 Unity 密碼改過。重新取得 `.ulf` 並更新 Secrets |
 | `unity-builder`，訊息是 `error CS…` | 程式編譯錯誤 |
 | `unity-builder`，找不到映像檔 | `ProjectVersion.txt` 的版本在 [unityci/editor](https://hub.docker.com/r/unityci/editor/tags) 沒有對應的 webgl 映像檔 |
-| `deploy-pages` | Settings > Pages 的 Source 不是 GitHub Actions |
+| `Check Pages source` | Settings > Pages 的 Source 不是 GitHub Actions |
 
 ## 素材
 

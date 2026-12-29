@@ -71,15 +71,17 @@ namespace CoverShooter.Tests
         public static WaveGroup Group(string kind, int count) => new WaveGroup { kind = kind, count = count };
 
         /// <summary>讀遊戲實際使用的 balance.json。</summary>
+        public static string FileText() =>
+            System.IO.File.ReadAllText(System.IO.Path.Combine(System.AppContext.BaseDirectory, "balance.json"));
+
         public static Balance FromFile()
         {
-            string json = System.IO.File.ReadAllText(System.IO.Path.Combine(System.AppContext.BaseDirectory, "balance.json"));
             var options = new System.Text.Json.JsonSerializerOptions
             {
                 IncludeFields = true,
                 UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow,
             };
-            return System.Text.Json.JsonSerializer.Deserialize<Balance>(json, options);
+            return System.Text.Json.JsonSerializer.Deserialize<Balance>(FileText(), options);
         }
     }
 

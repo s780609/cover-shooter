@@ -45,6 +45,15 @@ jobs:
             echo "::error::尚未設定 Secrets：$missing（Settings > Secrets and variables > Actions）"
             exit 1
           fi
+      - name: Check Pages source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type) || type=""
+          if [ "$type" != workflow ]; then
+            echo "::error::Pages 還沒設定好：到 Settings > Pages，把 Source 選成 GitHub Actions"
+            exit 1
+          fi
       - name: Free disk space
         run: sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet
       - id: unity
