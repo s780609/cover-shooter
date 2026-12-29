@@ -1,0 +1,27 @@
+# Unity 產生的內容
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/Packages/packages-lock.json
+# 本專案不收 .meta，參照一律用名稱而不是 GUID
+*.meta
+# 場景由 WebBuilder 建立
+/Assets/Scenes/
+# IDE 產生的專案檔（測試專案除外）
+/*.csproj
+/*.sln
+/*.slnx
+.vs/
+.idea/
+.vscode/
+# .NET
+bin/
+obj/
+TestResults/
+# 工具暫存
+.superpowers/
+__pycache__/
