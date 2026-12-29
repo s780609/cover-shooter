@@ -15,7 +15,7 @@
   "restGunAngle": -15,
   "reloadGunAngle": -42,
   "restArm": false,
-  "shoulder": { "x": 0.38, "y": -0.16 },
+  "shoulder": { "x": 0.3, "y": -0.5 },
   "upperArmLength": 0.4,
   "forearmLength": 0.42,
   "pouch": { "x": 0.2, "y": -0.95 },
