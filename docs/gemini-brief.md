@@ -44,9 +44,11 @@ OUTPUT
 
 ### 主角的蹲姿
 
+換彈時會動的那隻手是另外兩張圖（`upper_arm.png`、`forearm.png`）接上去的，所以蹲姿**只能畫一隻手**，不然會變三隻手。
+
 | 檔名 | 長寬比 | 提示詞 |
 |---|---|---|
-| `duck.png` | 2 : 3 直式 | `The same character as the reference image, same outfit, same colors and same cel-shaded style, crouching low on one knee as if hiding behind cover, full body, both hands empty, no weapon. Feet at the bottom edge of the canvas, character centered.` |
+| `duck.png` | 2 : 3 直式 | `The same character as the reference image, same outfit, same colors and same cel-shaded style, crouching low on one knee as if hiding behind cover, facing the camera, full body, no weapon. IMPORTANT: only ONE arm is visible. The arm on the viewer's RIGHT side is completely hidden behind her torso (not drawn at all, no hand, no sleeve visible on that side). The other arm rests on her knee. Feet at the bottom edge of the canvas, character centered.` |
 
 ### 主角的零件
 
@@ -56,8 +58,8 @@ OUTPUT
 |---|---|---|
 | `gun.png` | 1 : 2 直式 | `A gold submachine gun seen from the side, rotated so the muzzle points straight UP and the grip is at the bottom. No magazine inserted. Gold body with a darker gold shadow tone, dark plum grip, clean outlines.` |
 | `magazine.png` | 1 : 2.5 直式 | `A straight box magazine for a submachine gun, gold, standing upright with the end that goes into the gun at the TOP.` |
-| `upper_arm.png` | 1 : 3 直式 | `A single upper arm in a wine-red tailcoat sleeve (same jacket as the reference character), hanging straight DOWN, shoulder at the top edge, elbow at the bottom edge. No hand, no body.` |
-| `forearm.png` | 1 : 3 直式 | `A single forearm and hand in a long wine-red glove, hanging straight DOWN, elbow at the top edge, closed hand at the bottom. A thin gold band at the glove cuff. No body.` |
+| `upper_arm.png` | 1 : 3 直式 | `A single upper arm only, in the same red jacket sleeve as the reference character, same cel-shaded style, hanging straight DOWN: shoulder at the very top edge, elbow at the very bottom edge. No hand, no forearm, no body.` |
+| `forearm.png` | 1 : 3 直式 | `A single forearm and hand only, same character and style as the reference: red jacket sleeve with a cream cuff and a white glove, hanging straight DOWN: elbow at the very top edge, relaxed closed hand at the very bottom. No upper arm, no body.` |
 | `muzzle_flash.png` | 7 : 6 橫式 | `A stylized muzzle flash, a spiky starburst flame shooting straight UP from the bottom center of the canvas. Gold outer flame, cream-white core. Flat shapes, no smoke.` |
 | `shell.png` | 1 : 2 直式 | `A single spent bullet casing, gold, standing upright, simple cylinder shape.` |
 
