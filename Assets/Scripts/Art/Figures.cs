@@ -1,0 +1,273 @@
+namespace CoverShooter.Art
+{
+    /// <summary>
+    /// 所有角色造型。題材是「失控的工地機械」：敵人都是機器，玩家是工地保全。
+    /// 會動的部分（槍、盾牌、Boss 裝甲）分開畫，由畫面層各自擺放。
+    /// </summary>
+    public static class Figures
+    {
+        private static readonly Rgb Steel = Rgb.Hex(0x5b6580);
+        private static readonly Rgb DarkSteel = Rgb.Hex(0x343b52);
+        private static readonly Rgb Black = Rgb.Hex(0x1a1e2e);
+        private static readonly Rgb White = Rgb.Hex(0xf2f4f8);
+        private static readonly Rgb Glow = Rgb.Hex(0xff4d5e);
+        private static readonly Rgb GlowHot = Rgb.Hex(0xffc9a8);
+
+        private static readonly Rgb Coral = Rgb.Hex(0xf0603f);
+        private static readonly Rgb Violet = Rgb.Hex(0x8f6bea);
+        private static readonly Rgb Amber = Rgb.Hex(0xf2b233);
+        private static readonly Rgb Teal = Rgb.Hex(0x1fa7a0);
+        private static readonly Rgb Skin = Rgb.Hex(0xe2a57e);
+        private static readonly Rgb Concrete = Rgb.Hex(0xb4bac6);
+
+        /// <summary>衝鋒兵：矮胖的履帶機，兩支鑽頭手臂。</summary>
+        public static Drawing Rusher() => new Drawing(-1f, -0.9f, 1f, 0.95f)
+            .Mirror((d, s) => d
+                // 履帶
+                .Box(s * 0.36f, -0.58f, 0.36f, 0.4f, 0.13f, Black)
+                .Box(s * 0.36f, -0.5f, 0.24f, 0.07f, 0.02f, Steel)
+                .Box(s * 0.36f, -0.64f, 0.24f, 0.07f, 0.02f, Steel)
+                // 手臂與鑽頭
+                .Line(s * 0.44f, 0f, s * 0.72f, 0.02f, 0.18f, DarkSteel)
+                .Poly(Rgb.Hex(0xd5dbe8), 0.02f, false, s * 0.58f, 0.08f, s * 0.9f, 0.08f, s * 0.74f, 0.7f)
+                .Line(s * 0.63f, 0.22f, s * 0.84f, 0.3f, 0.035f, Steel, true)
+                .Line(s * 0.67f, 0.4f, s * 0.8f, 0.46f, 0.035f, Steel, true)
+                .Box(s * 0.74f, 0.06f, 0.4f, 0.16f, 0.05f, Coral))
+            // 身體
+            .Box(0f, 0f, 1f, 0.86f, 0.24f, Coral)
+            .Box(0f, -0.27f, 0.62f, 0.13f, 0.04f, DarkSteel)
+            .Box(-0.18f, -0.27f, 0.05f, 0.13f, 0f, Black, 0f, true)
+            .Box(0f, -0.27f, 0.05f, 0.13f, 0f, Black, 0f, true)
+            .Box(0.18f, -0.27f, 0.05f, 0.13f, 0f, Black, 0f, true)
+            // 面罩與生氣的眼睛
+            .Box(0f, 0.09f, 0.76f, 0.34f, 0.13f, Black)
+            .Mirror((d, s) => d
+                .Poly(Glow, 0.02f, true, s * 0.07f, 0.03f, s * 0.29f, 0.03f, s * 0.29f, 0.19f, s * 0.07f, 0.09f)
+                .Circle(s * 0.2f, 0.08f, 0.03f, GlowHot, true))
+            // 警示燈
+            .Box(0f, 0.47f, 0.26f, 0.08f, 0.02f, DarkSteel)
+            .Box(0f, 0.57f, 0.17f, 0.18f, 0.08f, Glow);
+
+        /// <summary>槍兵：細長三腳架，一顆大鏡頭，肩上長槍。</summary>
+        public static Drawing Rifleman() => new Drawing(-0.95f, -1.05f, 0.95f, 1.3f)
+            // 三腳
+            .Line(0f, -0.25f, 0f, -0.88f, 0.09f, DarkSteel)
+            .Mirror((d, s) => d
+                .Line(s * 0.1f, -0.2f, s * 0.42f, -0.5f, 0.11f, Steel)
+                .Line(s * 0.42f, -0.5f, s * 0.46f, -0.9f, 0.08f, DarkSteel)
+                .Circle(s * 0.42f, -0.5f, 0.08f, Violet)
+                .Box(s * 0.47f, -0.93f, 0.22f, 0.08f, 0.03f, Black))
+            // 身體
+            .Poly(Violet, 0.07f, false, -0.23f, 0.22f, 0.23f, 0.22f, 0.13f, -0.24f, -0.13f, -0.24f)
+            .Box(0f, 0.04f, 0.2f, 0.06f, 0.02f, Black, 0f, true)
+            .Box(0f, -0.07f, 0.16f, 0.06f, 0.02f, Black, 0f, true)
+            // 頭：鏡頭
+            .Box(0f, 0.33f, 0.14f, 0.16f, 0.02f, DarkSteel)
+            .Box(0f, 0.63f, 0.62f, 0.5f, 0.17f, Violet)
+            .Circle(0f, 0.62f, 0.2f, Black)
+            .Circle(0f, 0.62f, 0.13f, Glow, true)
+            .Circle(0.04f, 0.67f, 0.045f, GlowHot, true)
+            .Line(-0.2f, 0.88f, -0.28f, 1.12f, 0.035f, Steel)
+            .Circle(-0.28f, 1.14f, 0.05f, Glow, true)
+            // 長槍，槍口朝玩家
+            .Line(0.2f, 0.14f, 0.44f, 0.02f, 0.12f, Steel)
+            .Box(0.52f, 0.18f, 0.2f, 0.78f, 0.05f, DarkSteel)
+            .Box(0.52f, 0.36f, 0.26f, 0.2f, 0.05f, Violet)
+            .Box(0.52f, -0.36f, 0.11f, 0.42f, 0.03f, Steel)
+            .Box(0.52f, -0.58f, 0.18f, 0.12f, 0.03f, Black)
+            .Circle(0.52f, 0.66f, 0.07f, Glow, true);
+
+        /// <summary>盾兵的身體；盾牌另外畫。</summary>
+        public static Drawing ShieldBody() => new Drawing(-1.05f, -1f, 1.05f, 1f)
+            .Mirror((d, s) => d
+                .Box(s * 0.3f, -0.62f, 0.32f, 0.44f, 0.08f, DarkSteel)
+                .Box(s * 0.32f, -0.84f, 0.42f, 0.16f, 0.06f, Black)
+                .Line(s * 0.6f, 0.2f, s * 0.78f, -0.2f, 0.24f, DarkSteel)
+                .Circle(s * 0.8f, -0.26f, 0.16f, Steel)
+                .Circle(s * 0.6f, 0.24f, 0.25f, Amber))
+            .Box(0f, 0.02f, 1.12f, 0.92f, 0.2f, Amber)
+            // 露出的動力核心：打這裡才有效
+            .Box(0f, -0.08f, 0.56f, 0.46f, 0.1f, Black)
+            .Circle(0f, -0.08f, 0.16f, Glow, true)
+            .Circle(0f, -0.08f, 0.08f, GlowHot, true)
+            // 頭
+            .Box(0f, 0.6f, 0.56f, 0.38f, 0.12f, DarkSteel)
+            .Box(0f, 0.8f, 0.68f, 0.13f, 0.06f, Amber)
+            .Box(0f, 0.58f, 0.4f, 0.09f, 0.03f, Glow, 0f, true);
+
+        /// <summary>盾牌：一整塊道路警示牌。</summary>
+        public static Drawing ShieldPlate() => new Drawing(-0.95f, -0.95f, 0.95f, 0.95f)
+            .Poly(Steel, 0.06f, false, -0.6f, 0.72f, 0.6f, 0.72f, 0.78f, 0.4f, 0.7f, -0.42f, 0f, -0.78f, -0.7f, -0.42f, -0.78f, 0.4f)
+            .Poly(White, 0.02f, false, -0.52f, 0.62f, 0.52f, 0.62f, 0.67f, 0.36f, 0.6f, -0.34f, 0f, -0.65f, -0.6f, -0.34f, -0.67f, 0.36f)
+            .Poly(Coral, 0f, false, -0.63f, 0.18f, 0f, 0.5f, 0.63f, 0.18f, 0.62f, -0.06f, 0f, 0.26f, -0.62f, -0.06f)
+            .Poly(Coral, 0f, false, -0.6f, -0.26f, 0f, 0.06f, 0.6f, -0.26f, 0.57f, -0.35f, 0.38f, -0.44f, 0f, -0.18f, -0.38f, -0.44f, -0.57f, -0.35f)
+            .Mirror((d, s) => d
+                .Circle(s * 0.5f, 0.54f, 0.045f, DarkSteel)
+                .Circle(s * 0.12f, -0.52f, 0.045f, DarkSteel));
+
+        /// <summary>Boss 的身體；弱點在 (0, 1)，和 balance.json 的 weakPointOffset 一致。</summary>
+        public static Drawing BossBody() => new Drawing(-3f, -2.35f, 3f, 2.75f)
+            // 履帶底盤
+            .Mirror((d, s) => d
+                .Box(s * 1f, -1.72f, 1.15f, 0.95f, 0.36f, Black)
+                .Circle(s * 0.7f, -1.72f, 0.24f, Steel)
+                .Circle(s * 1.3f, -1.72f, 0.24f, Steel)
+                .Circle(s * 0.7f, -1.72f, 0.09f, Black)
+                .Circle(s * 1.3f, -1.72f, 0.09f, Black))
+            .Box(0f, -1.3f, 1.9f, 0.5f, 0.12f, DarkSteel)
+            // 煙囪
+            .Mirror((d, s) => d
+                .Box(s * 1.02f, 2.02f, 0.3f, 1f, 0.06f, DarkSteel)
+                .Box(s * 1.02f, 2.5f, 0.42f, 0.16f, 0.05f, Steel))
+            // 左臂：機砲
+            .Line(-1.5f, 0.75f, -2.2f, -0.05f, 0.42f, DarkSteel)
+            .Box(-2.25f, -0.55f, 0.82f, 1.05f, 0.18f, Steel)
+            .Box(-2.45f, -1.3f, 0.2f, 0.7f, 0.05f, DarkSteel)
+            .Box(-2.05f, -1.3f, 0.2f, 0.7f, 0.05f, DarkSteel)
+            .Box(-2.25f, -1.62f, 0.72f, 0.16f, 0.05f, Black)
+            .Circle(-2.25f, -0.5f, 0.17f, Glow, true)
+            // 右臂：挖土機爪
+            .Line(1.5f, 0.75f, 2.25f, 0.05f, 0.42f, DarkSteel)
+            .Circle(2.28f, -0.02f, 0.3f, Steel)
+            .Poly(Amber, 0.06f, false, 1.75f, -0.3f, 2.8f, -0.3f, 2.72f, -0.95f, 2.2f, -1.2f, 1.75f, -0.95f)
+            .Poly(White, 0.02f, false, 1.76f, -0.98f, 1.98f, -1.08f, 1.8f, -1.5f)
+            .Poly(White, 0.02f, false, 2.1f, -1.15f, 2.34f, -1.13f, 2.2f, -1.62f)
+            .Poly(White, 0.02f, false, 2.48f, -1.06f, 2.7f, -0.94f, 2.62f, -1.46f)
+            // 軀幹
+            .Poly(Rgb.Hex(0xc9423f), 0.14f, false, -1.5f, 1.35f, -0.85f, 1.85f, 0.85f, 1.85f, 1.5f, 1.35f, 1.2f, -0.95f, -1.2f, -0.95f)
+            // 肩甲與警示條紋
+            .Mirror((d, s) => d
+                .Box(s * 1.5f, 1.05f, 0.95f, 0.72f, 0.2f, Amber, s * -14f)
+                .Line(s * 1.28f, 0.86f, s * 1.46f, 1.32f, 0.12f, Black, true)
+                .Line(s * 1.56f, 0.8f, s * 1.74f, 1.26f, 0.12f, Black, true))
+            // 臉：在核心下方，咧嘴的格柵
+            .Box(0f, -0.24f, 1.7f, 0.95f, 0.2f, Black)
+            .Mirror((d, s) => d
+                .Poly(Glow, 0.03f, true, s * 0.18f, -0.08f, s * 0.68f, -0.02f, s * 0.66f, 0.14f, s * 0.2f, 0f)
+                .Circle(s * 0.46f, 0.01f, 0.045f, GlowHot, true)
+                .Box(s * 0.13f, -0.42f, 0.17f, 0.26f, 0.03f, Steel)
+                .Box(s * 0.37f, -0.4f, 0.17f, 0.24f, 0.03f, Steel)
+                .Box(s * 0.6f, -0.36f, 0.15f, 0.2f, 0.03f, Steel))
+            // 核心艙
+            .Circle(0f, 1f, 0.74f, DarkSteel)
+            .Circle(0f, 1f, 0.6f, Black);
+
+        /// <summary>平時蓋住弱點的裝甲。</summary>
+        public static Drawing BossArmor() => new Drawing(-0.75f, -0.75f, 0.75f, 0.75f)
+            .Circle(0f, 0f, 0.6f, Steel)
+            .Line(-0.5f, 0f, 0.5f, 0f, 0.05f, Black, true)
+            .Line(0f, -0.5f, 0f, 0.5f, 0.05f, Black, true)
+            .Circle(0f, 0f, 0.2f, DarkSteel)
+            .Mirror((d, s) => d
+                .Circle(s * 0.33f, 0.33f, 0.05f, Black, true)
+                .Circle(s * 0.33f, -0.33f, 0.05f, Black, true));
+
+        /// <summary>蓄力時露出的核心。</summary>
+        public static Drawing BossCore() => new Drawing(-0.75f, -0.75f, 0.75f, 0.75f)
+            .Circle(0f, 0f, 0.56f, Rgb.Hex(0xb31f4a), true)
+            .Circle(0f, 0f, 0.43f, Glow, true)
+            .Circle(0f, 0f, 0.28f, Rgb.Hex(0xffa04d), true)
+            .Circle(0f, 0f, 0.15f, Rgb.Hex(0xfff3c4), true);
+
+        /// <summary>玩家探頭：從背後看，站直。槍另外畫，接在 (0.42, 0.62)。</summary>
+        public static Drawing PlayerPeeking() => new Drawing(-0.95f, -1.35f, 0.95f, 1.6f)
+            // 腿
+            .Mirror((d, s) => d
+                .Line(s * 0.18f, -0.3f, s * 0.26f, -1f, 0.28f, Rgb.Hex(0x2f3a5c))
+                .Box(s * 0.28f, -1.15f, 0.34f, 0.2f, 0.07f, Black))
+            // 手臂
+            .Line(-0.38f, 0.5f, -0.52f, 0.12f, 0.22f, Teal)
+            .Line(-0.52f, 0.12f, -0.1f, 0.3f, 0.18f, Teal)
+            .Line(0.36f, 0.5f, 0.5f, 0.48f, 0.24f, Teal)
+            .PlayerUpperBody(0f);
+
+        /// <summary>玩家縮回：蹲低、手抱著槍。</summary>
+        public static Drawing PlayerDucking() => new Drawing(-0.95f, -1.35f, 0.95f, 1.6f)
+            .Mirror((d, s) => d
+                .Line(s * 0.2f, -0.85f, s * 0.5f, -0.75f, 0.3f, Rgb.Hex(0x2f3a5c))
+                .Line(s * 0.5f, -0.75f, s * 0.36f, -1.1f, 0.24f, Rgb.Hex(0x2f3a5c))
+                .Box(s * 0.36f, -1.18f, 0.36f, 0.18f, 0.07f, Black)
+                .Line(s * 0.36f, -0.32f, s * 0.58f, -0.62f, 0.22f, Teal))
+            .PlayerUpperBody(-0.78f);
+
+        /// <summary>玩家的槍，原點在握把，槍口朝上。</summary>
+        public static Drawing PlayerGun() => new Drawing(-0.35f, -0.45f, 0.35f, 1.25f)
+            .Box(0f, -0.2f, 0.18f, 0.36f, 0.05f, Black)
+            .Box(0f, 0.2f, 0.24f, 0.6f, 0.05f, DarkSteel)
+            .Box(0f, 0.72f, 0.11f, 0.6f, 0.03f, Steel)
+            .Box(0f, 1.02f, 0.18f, 0.18f, 0.03f, Black)
+            .Box(-0.17f, 0.18f, 0.14f, 0.3f, 0.03f, Rgb.Hex(0xff9f2e))
+            .Box(0f, 0.36f, 0.08f, 0.16f, 0.02f, Rgb.Hex(0x5bc8ff), 0f, true)
+            .Circle(0f, -0.04f, 0.12f, Skin);
+
+        /// <summary>掩體：0 完整、1 龜裂、2 殘破、3 全毀。</summary>
+        public static Drawing Cover(int stage)
+        {
+            var d = new Drawing(-2.9f, -0.8f, 2.9f, 0.85f);
+            if (stage >= 3)
+            {
+                return d
+                    .Poly(Concrete.Shade(-0.15f), 0.05f, false, -2.5f, -0.6f, -2.2f, -0.2f, -1.6f, -0.3f, -1.3f, -0.6f)
+                    .Poly(Concrete.Shade(-0.1f), 0.05f, false, -1f, -0.6f, -0.7f, -0.36f, -0.3f, -0.42f, -0.1f, -0.6f)
+                    .Poly(Concrete.Shade(-0.15f), 0.05f, false, 0.5f, -0.6f, 0.8f, -0.32f, 1.2f, -0.4f, 1.4f, -0.6f)
+                    .Poly(Concrete, 0.05f, false, 1.6f, -0.6f, 1.8f, -0.1f, 2.3f, -0.25f, 2.55f, -0.6f)
+                    .Line(-1.8f, -0.3f, -1.5f, 0.15f, 0.05f, Steel)
+                    .Line(2f, -0.2f, 1.8f, 0.3f, 0.05f, Steel);
+            }
+
+            float[] body = stage == 2
+                ? new[] { -2.65f, -0.62f, -2.5f, 0.2f, -2.2f, 0.05f, -1.9f, 0.5f, -1.2f, 0.55f, -0.9f, 0.1f, -0.4f, 0.22f, 0f, -0.05f, 0.5f, 0.3f, 1.1f, 0.6f, 1.7f, 0.5f, 1.9f, 0f, 2.3f, 0.15f, 2.65f, -0.62f }
+                : stage == 1
+                    ? new[] { -2.65f, -0.62f, -2.45f, 0.62f, -1.5f, 0.65f, -1.3f, 0.42f, -1f, 0.65f, 0.9f, 0.65f, 1.15f, 0.35f, 1.5f, 0.62f, 2.45f, 0.62f, 2.65f, -0.62f }
+                    : new[] { -2.65f, -0.62f, -2.45f, 0.65f, 2.45f, 0.65f, 2.65f, -0.62f };
+            d.Poly(Concrete, 0.06f, false, body);
+
+            // 紅白警示條，破損越多剩越少
+            Rgb red = Rgb.Hex(0xe0483e);
+            for (int i = 0; i < 9; i++)
+            {
+                if (stage == 2 && (i == 0 || i == 3 || i == 4 || i == 8))
+                    continue;
+                float x = -2.12f + i * 0.53f;
+                d.Poly(i % 2 == 0 ? red : White, 0f, false, x - 0.33f, -0.18f, x + 0.2f, -0.18f, x + 0.33f, 0.14f, x - 0.2f, 0.14f);
+            }
+            d.Box(0f, -0.52f, 5f, 0.12f, 0.04f, Concrete.Shade(-0.3f));
+
+            if (stage >= 1)
+            {
+                Rgb crack = Rgb.Hex(0x3a4052);
+                Crack(d, crack, -1.3f, 0.42f, -1.42f, 0.18f, -1.22f, -0.04f, -1.4f, -0.34f);
+                Crack(d, crack, 1.15f, 0.35f, 1.02f, 0.1f, 1.25f, -0.12f, 1.12f, -0.4f);
+                Crack(d, crack, 0.1f, stage == 1 ? 0.65f : -0.05f, 0.2f, -0.12f, 0.02f, -0.3f, 0.12f, -0.5f);
+                if (stage == 2)
+                {
+                    Crack(d, crack, -1.9f, 0.5f, -2f, 0.1f, -1.8f, -0.2f, -1.95f, -0.5f);
+                    Crack(d, crack, 1.7f, 0.5f, 1.75f, 0.05f, 1.6f, -0.25f, 1.8f, -0.5f);
+                    d.Line(-0.4f, 0.2f, -0.3f, 0.55f, 0.05f, Steel).Line(0.1f, 0f, -0.05f, 0.4f, 0.05f, Steel);
+                }
+            }
+            return d;
+        }
+
+        /// <summary>玩家上半身：背包、反光背心、安全帽。y 是整體上下位移。</summary>
+        private static Drawing PlayerUpperBody(this Drawing d, float y) => d
+            .Box(0f, 0.22f + y, 0.84f, 0.92f, 0.2f, Teal)
+            .Box(0f, -0.14f + y, 0.86f, 0.1f, 0.02f, Rgb.Hex(0xe8f56a), 0f, true)
+            // 背包
+            .Box(0f, 0.3f + y, 0.52f, 0.56f, 0.12f, Rgb.Hex(0xff9f2e))
+            .Box(0f, 0.18f + y, 0.38f, 0.22f, 0.05f, Rgb.Hex(0xd97a14))
+            .Box(0f, 0.24f + y, 0.1f, 0.06f, 0.02f, White, 0f, true)
+            // 脖子與安全帽
+            .Box(0f, 0.72f + y, 0.26f, 0.18f, 0.05f, Skin)
+            .Circle(0f, 1.02f + y, 0.31f, Rgb.Hex(0x4a3328))
+            .Poly(White, 0.05f, false, -0.34f, 1.02f + y, -0.3f, 1.24f + y, -0.14f, 1.38f + y, 0.14f, 1.38f + y, 0.3f, 1.24f + y, 0.34f, 1.02f + y)
+            .Box(0f, 1.03f + y, 0.84f, 0.09f, 0.04f, White)
+            .Box(0f, 1.24f + y, 0.12f, 0.34f, 0.04f, Teal);
+
+        private static void Crack(Drawing d, Rgb color, params float[] p)
+        {
+            for (int i = 0; i + 3 < p.Length; i += 2)
+                d.Line(p[i], p[i + 1], p[i + 2], p[i + 3], 0.05f - i * 0.005f, color, true);
+        }
+    }
+}
