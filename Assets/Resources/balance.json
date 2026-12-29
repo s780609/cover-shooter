@@ -44,5 +44,24 @@
       "guardDamageMultiplier": 0.1,
       "shotTravelSeconds": 0.5
     }
-  ]
+  ],
+  "boss": {
+    "health": 1500,
+    "speed": 0.15,
+    "stopDepth": 0.5,
+    "hitRadius": 2,
+    "shotDamage": 10,
+    "shotInterval": 1.5,
+    "shotTravelSeconds": 0.5,
+    "chargeInterval": 12,
+    "chargeSeconds": 4,
+    "weakPointOffsetX": 0,
+    "weakPointOffsetY": 1,
+    "weakPointRadius": 0.6,
+    "weakPointDamageMultiplier": 2,
+    "breakDamage": 150,
+    "stunSeconds": 2,
+    "ultimateDamage": 150,
+    "ultimateTravelSeconds": 0.3
+  }
 }

@@ -33,6 +33,15 @@ namespace CoverShooter.Tests
             damage = 12f, guardSeconds = 3f, exposedSeconds = 1.2f, guardDamageMultiplier = 0.1f,
             shotTravelSeconds = 0.5f,
         };
+
+        public static BossBalance Boss() => new BossBalance
+        {
+            health = 1500f, speed = 0.15f, stopDepth = 0.5f, hitRadius = 2f,
+            shotDamage = 10f, shotInterval = 1.5f, shotTravelSeconds = 0.5f,
+            chargeInterval = 12f, chargeSeconds = 4f,
+            weakPointOffsetX = 0f, weakPointOffsetY = 1f, weakPointRadius = 0.6f, weakPointDamageMultiplier = 2f,
+            breakDamage = 150f, stunSeconds = 2f, ultimateDamage = 150f, ultimateTravelSeconds = 0.3f,
+        };
     }
 
     /// <summary>用固定的小步長推進，模擬每秒 60 次更新。</summary>
