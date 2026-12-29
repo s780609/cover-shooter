@@ -1,5 +1,5 @@
 {
-  "scale": 0.95,
+  "scale": 1.3,
 
   "peek":     { "height": 3.55, "pivotX": 0.5, "pivotY": 0.38 },
   "duck":     { "height": 2.00, "pivotX": 0.5, "pivotY": 0.674 },
