@@ -21,8 +21,12 @@ jobs:
       - name: Check font covers all UI text
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install -q fonttools
+          "$RUNNER_TEMP/venv/bin/pip" install -q fonttools pillow
           "$RUNNER_TEMP/venv/bin/python" Tools/build_font.py --check
+      - name: Check the GIF converter
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" Tools/build_characters.py --self-test
+          "$RUNNER_TEMP/venv/bin/python" Tools/build_characters.py
   web:
     needs: test
     runs-on: ubuntu-latest
@@ -54,6 +58,12 @@ jobs:
             echo "::error::Pages 還沒設定好：到 Settings > Pages，把 Source 選成 GitHub Actions"
             exit 1
           fi
+      - name: Convert character GIFs
+        # Unity 只會讀 GIF 的第一格，所以先拆成格子圖；GIF 本身不放進遊戲
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pillow
+          "$RUNNER_TEMP/venv/bin/python" Tools/build_characters.py --remove-gifs
       - name: Free disk space
         run: sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet
       - id: unity

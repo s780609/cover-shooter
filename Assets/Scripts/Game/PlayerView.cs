@@ -9,35 +9,43 @@ namespace CoverShooter.Game
     /// </summary>
     public sealed class PlayerView
     {
-        private static readonly Vector2 PeekPosition = new Vector2(0f, -3.02f);
-        private static readonly Vector2 DuckPosition = new Vector2(0f, -3.3f);
+        /// <summary>腳底踩的高度（遊戲座標）。</summary>
+        private const float GroundY = -4.2075f;
+        /// <summary>縮回時整個人往下沉多少。</summary>
+        private const float DuckDrop = 0.28f;
+        /// <summary>沒有 duck 圖的角色，縮回時往下沉身高的幾成。</summary>
+        private const float DuckDropWithoutImage = 0.4f;
         private const float MaxAimAngle = 75f;
+        private static readonly Color HurtColor = new Color(1f, 0.35f, 0.35f);
 
         private readonly Transform root;
         private readonly CharacterSkin skin;
         private readonly CharacterRig rig;
         private readonly Transform player;
-        private readonly SpriteRenderer body, flash, gun, magazine, dropped, upperArm, forearm;
+        private readonly SpriteRenderer body, gun, magazine, dropped, upperArm, forearm;
+        private readonly Vector2 peekPosition, duckPosition;
         private float recoil;
         private float hurt;
+        private float clock;
 
         public PlayerView(Transform root, CharacterSkin skin, int order)
         {
             this.root = root;
             this.skin = skin;
             rig = skin.Rig;
+            peekPosition = new Vector2(0f, GroundY - rig.groundY * rig.scale);
+            duckPosition = peekPosition - new Vector2(0f, skin.HasOwnDuck ? DuckDrop : DuckDropWithoutImage * skin.Height * rig.scale);
 
             player = new GameObject("Player").transform;
             player.SetParent(root, false);
-            player.localPosition = DuckPosition;
+            player.localPosition = duckPosition;
             player.localScale = Vector3.one * rig.scale;
-            body = ShapeFactory.NewRenderer("Body", player, skin.Duck, order);
-            flash = ShapeFactory.NewRenderer("Flash", player, skin.DuckWhite, order + 1);
-            dropped = ShapeFactory.NewRenderer("DroppedMagazine", player, skin.Magazine, order + 2);
-            gun = ShapeFactory.NewRenderer("Gun", player, skin.Gun, order + 3);
-            magazine = ShapeFactory.NewRenderer("Magazine", player, skin.Magazine, order + 4);
-            upperArm = ShapeFactory.NewRenderer("UpperArm", player, skin.UpperArm, order + 5);
-            forearm = ShapeFactory.NewRenderer("Forearm", player, skin.Forearm, order + 6);
+            body = ShapeFactory.NewRenderer("Body", player, skin.Duck.Frames[0], order);
+            dropped = ShapeFactory.NewRenderer("DroppedMagazine", player, skin.Magazine, order + 1);
+            gun = ShapeFactory.NewRenderer("Gun", player, skin.Gun, order + 2);
+            magazine = ShapeFactory.NewRenderer("Magazine", player, skin.Magazine, order + 3);
+            upperArm = ShapeFactory.NewRenderer("UpperArm", player, skin.UpperArm, order + 4);
+            forearm = ShapeFactory.NewRenderer("Forearm", player, skin.Forearm, order + 5);
         }
 
         /// <summary>槍口位置（遊戲座標）。</summary>
@@ -49,19 +57,30 @@ namespace CoverShooter.Game
 
         public void Sync(bool peeking, Weapon weapon, Vector2 aim, float dt)
         {
-            body.sprite = peeking ? skin.Peek : skin.Duck;
-            flash.sprite = peeking ? skin.PeekWhite : skin.DuckWhite;
-            Vector2 target = peeking ? PeekPosition : DuckPosition;
+            clock += dt;
+            Vector2 target = peeking ? peekPosition : duckPosition;
             player.localPosition = Vector2.Lerp(player.localPosition, target, 1f - Mathf.Exp(-25f * dt));
 
             hurt = Mathf.Max(0f, hurt - dt * 6f);
-            flash.color = new Color(1f, 0.35f, 0.35f, hurt * 0.75f);
+            body.color = Color.Lerp(Color.white, HurtColor, hurt);
             recoil = Mathf.Max(0f, recoil - dt * 12f);
 
             if (peeking)
+            {
+                body.sprite = skin.Peek.Looping(clock);
                 Aim(aim);
+            }
+            else if (weapon.IsReloading && skin.Reload != null)
+            {
+                // 角色自己帶了整段換彈動畫：照換彈進度播一次，不用程式擺手和槍
+                body.sprite = skin.Reload.Once(weapon.ReloadProgress);
+                HideParts();
+            }
             else
+            {
+                body.sprite = skin.Duck.Looping(clock);
                 Pose(ReloadMotion.At(rig, weapon.IsReloading ? weapon.ReloadProgress : 0f));
+            }
         }
 
         private void Aim(Vector2 aim)
@@ -91,6 +110,16 @@ namespace CoverShooter.Game
             Place(dropped, pose.DropX, pose.DropY, pose.DropAngle, pose.DropAlpha);
             Place(upperArm, rig.shoulder.x, rig.shoulder.y, pose.UpperArmAngle, 1f);
             Place(forearm, pose.ElbowX, pose.ElbowY, pose.ForearmAngle, 1f);
+        }
+
+        private void HideParts()
+        {
+            // 槍的位置還是要更新，下一發子彈才知道從哪裡飛出去
+            Place(gun, rig.restGrip.x, rig.restGrip.y, rig.restGunAngle, 0f);
+            magazine.enabled = false;
+            dropped.enabled = false;
+            upperArm.enabled = false;
+            forearm.enabled = false;
         }
 
         private static void Place(SpriteRenderer part, float x, float y, float degrees, float alpha)
