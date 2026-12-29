@@ -1,0 +1,7 @@
+{
+    "name": "CoverShooter.Core",
+    "rootNamespace": "CoverShooter.Core",
+    "references": [],
+    "noEngineReferences": true,
+    "autoReferenced": true
+}

@@ -1,0 +1,11 @@
+{
+    "name": "CoverShooter.Game",
+    "rootNamespace": "CoverShooter.Game",
+    "references": [
+        "CoverShooter.Core",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "noEngineReferences": false,
+    "autoReferenced": true
+}

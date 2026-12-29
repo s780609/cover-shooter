@@ -1,0 +1,73 @@
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with: { dotnet-version: 8.0.x }
+      - run: dotnet test Tests/Core.Tests
+  web:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check Unity secrets
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          missing=""
+          for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::尚未設定 Secrets：$missing（Settings > Secrets and variables > Actions）"
+            exit 1
+          fi
+      - name: Free disk space
+        run: sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet
+      - id: unity
+        run: echo "version=$(awk '/^m_EditorVersion:/{print $2}' ProjectSettings/ProjectVersion.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: Library
+          key: Library-WebGL-${{ steps.unity.outputs.version }}-${{ github.sha }}
+          restore-keys: Library-WebGL-${{ steps.unity.outputs.version }}-
+      - uses: game-ci/unity-builder@v5
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: WebGL
+          buildMethod: CoverShooter.EditorTools.WebBuilder.Build
+          # Unity 6.7 只有第 4 代映像檔，v5 預設會抓第 3 代，所以要指定
+          customImage: unityci/editor:ubuntu-${{ steps.unity.outputs.version }}-webgl-4
+          versioning: None
+          allowDirtyBuild: true
+      - id: out
+        run: |
+          index=$(find build -name index.html | head -1)
+          test -n "$index"
+          sudo chmod -R a+rX build
+          echo "dir=$(dirname "$index")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: "${{ steps.out.outputs.dir }}" }
+      - id: deploy
+        uses: actions/deploy-pages@v5

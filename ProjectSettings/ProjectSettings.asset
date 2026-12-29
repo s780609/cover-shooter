@@ -1,0 +1,14 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 30
+  productGUID: 5c0f3a7be2d94c18a6b1d07f42e8935c
+  companyName: s780609
+  productName: CoverShooter
+  defaultScreenWidthWeb: 1280
+  defaultScreenHeightWeb: 720
+  m_ActiveColorSpace: 0
+  runInBackground: 0
+  activeInputHandler: 1
