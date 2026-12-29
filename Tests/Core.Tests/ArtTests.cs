@@ -81,5 +81,58 @@ namespace CoverShooter.Tests
                 Assert.That(Math.Abs(samples[0]) + Math.Abs(samples[samples.Length - 1]), Is.LessThan(0.01f), $"{sound.Name} 頭尾不是靜音，會有爆音");
             }
         }
+
+        private static (int r, int g, int b, int a) Pixel(Bitmap bitmap, float x, float y, float left, float bottom)
+        {
+            int px = (int)((x - left) * bitmap.PixelsPerUnit), py = (int)((y - bottom) * bitmap.PixelsPerUnit);
+            int i = (py * bitmap.Width + px) * 4;
+            return (bitmap.Rgba[i], bitmap.Rgba[i + 1], bitmap.Rgba[i + 2], bitmap.Rgba[i + 3]);
+        }
+
+        [Test]
+        public void Rim_LightsTheEdgeFacingTheLight_AndLeavesTheMiddleAndTheFarSideDark()
+        {
+            var black = new Rgb(0f, 0f, 0f);
+            // 光從正上方來，背光側完全不亮
+            Bitmap bitmap = new Drawing(-1f, -1f, 1f, 1f, 0f)
+                .Circle(0f, 0f, 0.6f, black, true)
+                .Rim(new Rgb(1f, 1f, 1f), 0.1f, 0f, 1f, 0f)
+                .Render(100f);
+
+            Assert.That(Pixel(bitmap, 0f, 0.57f, -1f, -1f).r, Is.GreaterThan(150), "朝光的邊緣要亮");
+            Assert.That(Pixel(bitmap, 0f, 0f, -1f, -1f).r, Is.EqualTo(0), "中間不受影響");
+            Assert.That(Pixel(bitmap, 0f, -0.57f, -1f, -1f).r, Is.EqualTo(0), "背光的邊緣不亮");
+            Assert.That(Pixel(bitmap, 0f, 0.57f, -1f, -1f).a, Is.EqualTo(255), "亮邊不改變透明度");
+        }
+
+        [Test]
+        public void Rim_DoesNotTouchShapesDrawnAfterIt()
+        {
+            var black = new Rgb(0f, 0f, 0f);
+            Bitmap bitmap = new Drawing(-1f, -1f, 1f, 1f, 0f)
+                .Circle(0f, 0f, 0.6f, black, true)
+                .Rim(new Rgb(1f, 1f, 1f), 0.1f, 0f, 1f, 0f)
+                .Circle(0f, 0.57f, 0.1f, new Rgb(1f, 0f, 0f), true)
+                .Render(100f);
+
+            (int r, int g, int b, int a) pixel = Pixel(bitmap, 0f, 0.57f, -1f, -1f);
+            Assert.That((pixel.r, pixel.g, pixel.b), Is.EqualTo((255, 0, 0)));
+        }
+
+        [Test]
+        public void Glow_FadesOutAroundTheShape()
+        {
+            Bitmap bitmap = new Drawing(-1f, -1f, 1f, 1f, 0f)
+                .Circle(0f, 0f, 0.2f, new Rgb(1f, 0.5f, 0f), true).Glow(0.4f, 0.6f)
+                .Render(100f);
+
+            (int r, int g, int b, int a) near = Pixel(bitmap, 0.25f, 0f, -1f, -1f);
+            (int r, int g, int b, int a) far = Pixel(bitmap, 0.5f, 0f, -1f, -1f);
+            Assert.That(Pixel(bitmap, 0f, 0f, -1f, -1f).a, Is.EqualTo(255), "形狀本身不透明");
+            Assert.That(near.a, Is.InRange(60, 160), "形狀外面是半透明的光暈");
+            Assert.That(far.a, Is.InRange(1, near.a - 1), "越遠越淡");
+            Assert.That(Pixel(bitmap, 0.7f, 0f, -1f, -1f).a, Is.EqualTo(0), "超出範圍就沒有了");
+            Assert.That((near.r, near.g, near.b), Is.EqualTo((255, 128, 0)), "光暈是形狀的顏色，不會混到底色");
+        }
     }
 }

@@ -27,3 +27,5 @@ TestResults/
 # 工具暫存
 .superpowers/
 __pycache__/
+/Tools/StyleMock/out/
+/Tools/StyleMock/*.png
