@@ -106,6 +106,21 @@ namespace CoverShooter.Tests
         }
 
         [Test]
+        public void Rifleman_AimProgress_FollowsTheRules()
+        {
+            var rifleman = new Enemy(1, TestBalance.Rifleman(), 0f);
+            Assert.That(rifleman.AimProgress, Is.EqualTo(0f));
+
+            RunUntil(rifleman, EnemyState.Aiming);
+            Run(rifleman, 0.6f);
+            Assert.That(rifleman.AimProgress, Is.EqualTo(0.5f).Within(0.02f));
+
+            Run(rifleman, 0.8f);
+            Assert.That(rifleman.State, Is.EqualTo(EnemyState.Attacking));
+            Assert.That(rifleman.AimProgress, Is.EqualTo(0f));
+        }
+
+        [Test]
         public void Rifleman_ShootsEveryInterval()
         {
             var rifleman = new Enemy(1, TestBalance.Rifleman(), 0f);

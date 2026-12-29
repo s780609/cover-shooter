@@ -22,18 +22,15 @@ namespace CoverShooter.Game
         private readonly SpriteRenderer aimLine;
         private readonly SpriteRenderer healthBack, healthFill;
         private readonly int baseOrder;
-        private readonly float aimSeconds;
         private readonly float phase;
 
         private float time;
-        private float aimTime;
         private float flash, blockFlash, lunge;
         private float shieldDown;
 
-        public EnemyView(Enemy enemy, Transform parent, float aimSeconds, int baseOrder, int aimLineOrder)
+        public EnemyView(Enemy enemy, Transform parent, int baseOrder, int aimLineOrder)
         {
             this.enemy = enemy;
-            this.aimSeconds = aimSeconds;
             this.baseOrder = baseOrder;
             phase = enemy.Id * 1.7f;
 
@@ -145,7 +142,7 @@ namespace CoverShooter.Game
             if (plate != null)
                 SyncShield(dt);
             if (aimLine != null)
-                SyncAimLine(target, dt);
+                SyncAimLine(target);
             if (enemy is Boss boss)
                 SyncBoss(boss);
         }
@@ -182,21 +179,17 @@ namespace CoverShooter.Game
             plateFlash.color = new Color(1f, 0.95f, 0.6f, blockFlash * 0.8f);
         }
 
-        private void SyncAimLine(Vector2 target, float dt)
+        private void SyncAimLine(Vector2 target)
         {
             bool aiming = enemy.State == EnemyState.Aiming;
             aimLine.enabled = aiming;
             if (!aiming)
-            {
-                aimTime = 0f;
                 return;
-            }
 
-            aimTime += dt;
-            float progress = Mathf.Clamp01(aimTime / aimSeconds);
+            float progress = enemy.AimProgress;
             // 快開火時變粗並快速閃爍
             bool urgent = progress > 0.75f;
-            float blink = urgent && Mathf.Repeat(aimTime, 0.1f) < 0.05f ? 0.35f : 1f;
+            float blink = urgent && Mathf.Repeat(time, 0.1f) < 0.05f ? 0.35f : 1f;
             Color color = AimColor;
             color.a = Mathf.Lerp(0.25f, 0.95f, progress) * blink;
             aimLine.color = color;

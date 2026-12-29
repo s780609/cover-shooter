@@ -109,7 +109,7 @@ namespace CoverShooter.Game
             {
                 aliveIds.Add(enemy.Id);
                 if (!enemies.TryGetValue(enemy.Id, out EnemyView view))
-                    enemies[enemy.Id] = view = new EnemyView(enemy, root, AimSeconds(enemy.Kind), EnemyOrder, AimLineOrder);
+                    enemies[enemy.Id] = view = new EnemyView(enemy, root, EnemyOrder, AimLineOrder);
                 view.Sync(TargetPosition, dt);
             }
 
@@ -124,17 +124,6 @@ namespace CoverShooter.Game
                 enemies[id].Destroy();
                 enemies.Remove(id);
             }
-        }
-
-        private float AimSeconds(EnemyKind kind)
-        {
-            string name = kind.ToString();
-            foreach (EnemyBalance enemy in balance.enemies)
-            {
-                if (enemy.kind == name)
-                    return Mathf.Max(0.01f, enemy.aimSeconds);
-            }
-            return 1f;
         }
 
         private void SyncShots(GameSession session)

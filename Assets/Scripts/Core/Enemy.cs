@@ -60,6 +60,8 @@ namespace CoverShooter.Core
         public float Health { get; private set; }
         public float MaxHealth { get; }
         public float HitRadius { get; }
+        /// <summary>槍兵瞄準進度 0..1，到 1 就開火；沒在瞄準時是 0。</summary>
+        public float AimProgress => State == EnemyState.Aiming ? Math.Min(1f, stateTime / balance.aimSeconds) : 0f;
         public bool IsDead => State == EnemyState.Dead;
 
         protected bool HasArrived => Depth <= stopDepth;
