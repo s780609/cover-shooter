@@ -247,6 +247,8 @@ dotnet run --project Tools/ArtPreview -- --character Assets/StreamingAssets/Char
 - 檔名只能用英文、數字、`-` 和 `_`。
 - 在自己電腦的 Unity 編輯器裡，遊戲直接讀這個資料夾，不需要清單；要看 GIF 角色的話先跑一次 `python3 Tools/build_characters.py`。
 
+場景和敵人整體太暗或太亮時，改 `Assets/StreamingAssets/Themes/casino/theme.json` 的 `brighten`：1 是原圖，數字越大越亮（現在是 1.5）。這也不用重新建置。
+
 ## 專案結構
 
 | 資料夾 | 內容 |

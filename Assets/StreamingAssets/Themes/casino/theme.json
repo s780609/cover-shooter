@@ -1,4 +1,5 @@
 {
   "horizon": 0.628,
-  "horizonPortrait": 0.33
+  "horizonPortrait": 0.33,
+  "brighten": 1.5
 }

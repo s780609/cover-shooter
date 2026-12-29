@@ -6,6 +6,25 @@ namespace CoverShooter.Tests
     public class BackgroundFitTests
     {
         [Test]
+        public void BrightnessTable_LiftsDarksMostAndKeepsEnds()
+        {
+            byte[] same = Brightness.Table(1f), bright = Brightness.Table(2f);
+            for (int i = 0; i < 256; i++)
+            {
+                Assert.That(same[i], Is.EqualTo(i));
+                Assert.That(bright[i], Is.GreaterThanOrEqualTo(i));
+                if (i > 0)
+                    Assert.That(bright[i], Is.GreaterThanOrEqualTo(bright[i - 1]));
+            }
+            Assert.That(bright[0], Is.EqualTo(0));
+            Assert.That(bright[255], Is.EqualTo(255));
+            Assert.That(bright[30] - 30, Is.GreaterThan(bright[200] - 200));
+            Assert.That(Brightness.Table(99f), Is.EqualTo(Brightness.Table(Brightness.Max)));
+            Assert.That(Brightness.IsNeeded(1f), Is.False);
+            Assert.That(Brightness.IsNeeded(1.5f), Is.True);
+        }
+
+        [Test]
         public void PictureDrawnToSpec_IsShownAsIs()
         {
             Assert.That(BackgroundFit.Fit(BackgroundFit.LandscapeLine, false).Split, Is.False);

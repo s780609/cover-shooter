@@ -10,6 +10,25 @@ namespace CoverShooter.Core
         public float horizon = BackgroundFit.LandscapeLine;
         /// <summary>background_portrait.png 的交界位置。</summary>
         public float horizonPortrait = BackgroundFit.PortraitLine;
+        /// <summary>主題的圖整體調亮多少：1 是原樣，越大越亮，暗的地方亮得最多。</summary>
+        public float brighten = 1f;
+    }
+
+    /// <summary>把圖調亮的對照表：暗部拉得多、亮部拉得少，純黑和純白不變。</summary>
+    public static class Brightness
+    {
+        public const float Max = 4f;
+
+        public static byte[] Table(float brighten)
+        {
+            float power = 1f / System.Math.Min(Max, System.Math.Max(1f, brighten));
+            var table = new byte[256];
+            for (int i = 0; i < 256; i++)
+                table[i] = (byte)System.Math.Round(255.0 * System.Math.Pow(i / 255.0, power));
+            return table;
+        }
+
+        public static bool IsNeeded(float brighten) => brighten > 1.001f;
     }
 
     /// <summary>背景圖要怎麼擺。</summary>

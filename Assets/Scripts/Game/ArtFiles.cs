@@ -37,6 +37,28 @@ namespace CoverShooter.Game
         /// <summary>JSON 檔的內容；沒有這個檔就回傳 null。</summary>
         public static string Text(string path) => Texts.TryGetValue(path, out string text) ? text : null;
 
+        private static readonly List<KeyValuePair<string, Texture2D>> Pending = new List<KeyValuePair<string, Texture2D>>();
+
+        /// <summary>全部讀完後呼叫一次：照 theme.json 的 brighten 把主題的圖調亮。</summary>
+        public static void Finish()
+        {
+            float brighten = ThemeArt.Settings.brighten;
+            byte[] table = Brightness.IsNeeded(brighten) ? Brightness.Table(brighten) : null;
+            foreach (KeyValuePair<string, Texture2D> item in Pending)
+            {
+                Texture2D texture = item.Value;
+                if (table != null)
+                {
+                    Color32[] pixels = texture.GetPixels32();
+                    for (int i = 0; i < pixels.Length; i++)
+                        pixels[i] = new Color32(table[pixels[i].r], table[pixels[i].g], table[pixels[i].b], pixels[i].a);
+                    texture.SetPixels32(pixels);
+                }
+                texture.Apply(true, !ArtPaths.KeepsPixels(item.Key));
+            }
+            Pending.Clear();
+        }
+
         public static void Add(string file, byte[] bytes)
         {
             string key = ArtPaths.Key(file);
@@ -52,8 +74,14 @@ namespace CoverShooter.Game
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear,
             };
-            if (texture.LoadImage(bytes, !ArtPaths.KeepsPixels(file)))
+            // 主題的圖讀完後可能還要調亮，先留著像素，Finish 再決定要不要放掉
+            bool theme = file.StartsWith("Themes/");
+            if (texture.LoadImage(bytes, !theme))
+            {
                 Textures[key] = texture;
+                if (theme)
+                    Pending.Add(new KeyValuePair<string, Texture2D>(file, texture));
+            }
             else
                 Debug.LogWarning("Cannot read image " + file);
         }

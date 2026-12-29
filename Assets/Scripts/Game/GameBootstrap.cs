@@ -54,6 +54,7 @@ namespace CoverShooter.Game
             loadingScreen.SetActive(false);
             Destroy(loadingScreen);
             loader = null;
+            ArtFiles.Finish();
 
             TextAsset json = Resources.Load<TextAsset>("balance");
             Balance balance = JsonUtility.FromJson<Balance>(json.text);
