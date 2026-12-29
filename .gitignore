@@ -11,6 +11,8 @@
 *.meta
 # 場景由 WebBuilder 建立
 /Assets/Scenes/
+# GIF 轉成的格子圖，由 Tools/build_characters.py 在建置時產生
+/Assets/Resources/Generated/
 # IDE 產生的專案檔（測試專案除外）
 /*.csproj
 /*.sln

@@ -129,52 +129,79 @@
 
 ## 換角色
 
-主角是 `Assets/Resources/Characters/` 底下的一個資料夾，裡面只有圖片和一個設定檔。動作（探頭瞄準、後座力、縮回、換彈）由程式負責，所以換一組圖就能換角色，不用改程式。
+主角是 `Assets/Resources/Characters/` 底下的一個資料夾。動作（探頭瞄準、後座力、縮回、換彈）由程式負責，資料夾裡只要放圖，所以換一組圖就能換角色，不用改程式。
 
-1. 把 [`Characters/bunny`](Assets/Resources/Characters/bunny) 複製成新資料夾，例如 `Characters/mychar`。名稱只能用英數字、`-` 和 `_`。
-2. 把裡面的 PNG 換成你的圖，檔名不能改。
-3. 修改資料夾裡的 `character.json`，填上每張圖的高度和對位點。
-4. 把 [`Assets/Resources/character.json`](Assets/Resources/character.json) 的 `use` 改成 `mychar`。
+1. 在 `Assets/Resources/Characters/` 底下開一個新資料夾，例如 `mychar`。名稱只能用英數字、`-` 和 `_`。
+2. 把圖放進去，檔名照下面的表。最少只要一張 `peek.png` 或 `peek.gif`。
+3. 把 [`Assets/Resources/character.json`](Assets/Resources/character.json) 的 `use` 改成 `mychar`。
 
-存檔後會自動重新建置。想先看效果、不換掉現在的角色，可以跳過第 4 步，在網址後面加 `?character=mychar`。
+存檔後會自動重新建置。想先看效果、不換掉現在的角色，可以跳過第 3 步，在網址後面加 `?character=mychar`。
 
-### 圖片檔名
+有兩個現成的例子可以照著做：
 
-| 檔名 | 內容 | 畫的方向 | 對位點放在 | 沒有這張圖時 |
-|---|---|---|---|---|
-| `peek.png` | 探頭射擊時的身體，不含槍和彈匣 | 背對鏡頭站著 | 身體中間，位置自訂 | 不能省略 |
-| `duck.png` | 縮回掩體時的身體，不含槍、彈匣和靠近鏡頭的那隻手臂 | 側身蹲著，面向右 | 身體中間，位置自訂 | 用 `peek.png` |
-| `upper_arm.png` | 靠近鏡頭那隻手的上臂 | 垂直朝下 | 肩膀 | 不畫 |
-| `forearm.png` | 同一隻手的前臂和手掌 | 垂直朝下 | 手肘 | 不畫 |
-| `gun.png` | 槍，不含彈匣 | 槍口朝上 | 握把 | 不畫 |
-| `magazine.png` | 彈匣 | 插進槍的那一端朝上 | 彈匣中心 | 不畫 |
+- [`Characters/bunny`](Assets/Resources/Characters/bunny)：預設角色，身體、手臂、槍、彈匣分開的 PNG，換彈由程式擺動作。
+- [`Characters/bunny-gif`](Assets/Resources/Characters/bunny-gif)：只有三個 GIF，沒有設定檔。線上可以在網址後面加 `?character=bunny-gif` 看。
 
-- 都是透明背景的 PNG，像素大小不限；在遊戲裡多大由 `character.json` 的 `height` 決定。
-- 資料夾裡不能有其他檔名的 PNG，測試會擋下來，避免檔名打錯卻沒發現。
-- 只放 `peek.png` 也能玩：角色照樣探頭和縮回，只是看不到槍和換彈的手。
+### 檔名
 
-### character.json
+整個身體的圖，PNG 或 GIF 都可以（同一個名稱只能留一種）：
 
-長度單位是遊戲單位：整個畫面寬 16、高 9，預設角色站著大約高 3.4。位置的原點是身體圖片的對位點，x 往右、y 往上。角度是逆時針的度數。
+| 檔名 | 什麼時候出現 | 沒有這張圖時 |
+|---|---|---|
+| `peek.png` 或 `peek.gif` | 探頭射擊 | 不能省略 |
+| `duck.png` 或 `duck.gif` | 縮回掩體 | 用 `peek`，整個人往下沉 |
+| `reload.gif` 或 `reload.png` | 換彈 | 用 `duck`，由程式擺手臂、槍和彈匣 |
 
-| 欄位 | 意思 |
-|---|---|
-| `scale` | 整個角色放大幾倍 |
-| `peek`、`duck`、`upperArm`、`forearm`、`gun`、`magazine` | 對應上面六張圖。`height` 是這張圖在遊戲裡的高度；`pivotX`、`pivotY` 是對位點在圖上的位置，0 到 1，從左下角算 |
-| `aimGrip` | 探頭時，槍的握把在 `peek.png` 身體上的位置 |
-| `restGrip` | 縮回時，槍的握把在 `duck.png` 身體上的位置 |
-| `restGunAngle`、`reloadGunAngle` | 縮回時和換彈時槍的角度；0 是槍口朝上，負數往右倒 |
-| `shoulder` | 縮回時，會動的那隻手的肩膀在 `duck.png` 身體上的位置 |
-| `upperArmLength`、`forearmLength` | 肩膀到手肘、手肘到手心的長度 |
-| `pouch` | 新彈匣從身上哪裡拿出來 |
-| `groundY` | 地面高度，丟掉的舊彈匣掉到這裡 |
-| `muzzle` | 槍口在 `gun.png` 上的位置，從握把算；子彈和槍口火光從這裡出來 |
-| `magazineWell` | 彈匣插在 `gun.png` 上的位置，從握把算 |
-| `supportHand` | 沒在換彈時，手扶在 `gun.png` 上的位置，從握把算 |
+- `peek.gif` 和 `duck.gif` 會照 GIF 原本的速度循環播放。
+- `reload.gif` 在每次換彈時從頭播到尾一次，長度自動配合換彈時間（`balance.json` 的 `reloadSeconds`）。播的時候不會另外畫手臂、槍和彈匣，所以槍要畫在 GIF 裡。
 
-換彈動作的順序寫在 [`ReloadMotion.cs`](Assets/Scripts/Core/ReloadMotion.cs)：槍傾斜、抽出舊彈匣丟掉、伸手到 `pouch` 拿新的、裝上拍緊、槍擺正。換彈要花多久是 `balance.json` 的 `reloadSeconds`。
+分開的零件，只能用 PNG，都可以省略（省略就不畫）：
 
-預設角色的六張圖是程式畫的，改了 [`Figures.cs`](Assets/Scripts/Art/Figures.cs) 裡的 `Player…` 之後要重新輸出：
+| 檔名 | 內容 | 畫的方向 | 對位點 |
+|---|---|---|---|
+| `gun.png` | 槍，不含彈匣。探頭時會跟著準星轉 | 槍口朝上 | 握把 |
+| `magazine.png` | 彈匣 | 插進槍的那一端朝上 | 彈匣中心 |
+| `upper_arm.png` | 縮回時靠近鏡頭那隻手的上臂 | 垂直朝下 | 肩膀 |
+| `forearm.png` | 同一隻手的前臂和手掌 | 垂直朝下 | 手肘 |
+
+畫圖時注意：
+
+- 背景要透明。GIF 的透明只有「全透明」和「不透明」兩種，邊緣會比 PNG 粗糙。
+- 同一個角色的每張圖用同樣的比例畫（同樣大的人，像素一樣大）。遊戲會把 `peek` 的整張圖當成 3.3 單位高（畫面高 9 單位），其他圖照同樣比例縮放。
+- 圖的**底邊中央**會對齊腳底站的位置，所以腳要貼著圖的底邊、人要站在圖的左右中間。
+- 圖最長邊不要超過 4096 像素。GIF 格數很多或很大時，建置會自動縮小，最多留 48 格。
+- 資料夾裡不能有其他檔名或其他格式的檔案，測試會擋下來，避免檔名打錯卻沒發現。
+
+### 微調：character.json
+
+不放 `character.json` 就全部用預設值。大小或位置不對時，才需要在角色資料夾裡加一個 `character.json`，只寫想改的欄位就好。完整的寫法可以看 [`bunny/character.json`](Assets/Resources/Characters/bunny/character.json)。
+
+長度單位是遊戲單位：整個畫面寬 16、高 9。位置的原點是身體圖片的對位點（預設是圖的底邊中央），x 往右、y 往上。角度是逆時針的度數。
+
+| 欄位 | 意思 | 預設 |
+|---|---|---|
+| `scale` | 整個角色放大幾倍 | 1 |
+| `peek`、`duck`、`reload`、`gun`、`magazine`、`upperArm`、`forearm` | 對應每張圖。`height` 是這張圖在遊戲裡的高度，0 表示自動；`pivotX`、`pivotY` 是對位點在圖上的位置，0 到 1，從左下角算 | 身體是底邊中央 |
+| `groundY` | 腳底在身體圖片上的高度，從對位點算；丟掉的舊彈匣也掉到這裡 | 0 |
+| `aimGrip` | 探頭時，槍的握把在身體上的位置 | (0.5, 1.75) |
+| `restGrip` | 縮回時，槍的握把在身體上的位置 | (0.27, 1.12) |
+| `restGunAngle`、`reloadGunAngle` | 縮回時和換彈時槍的角度；0 是槍口朝上，負數往右倒 | -30、-56 |
+| `shoulder` | 縮回時，會動的那隻手的肩膀位置 | (0.02, 1.29) |
+| `upperArmLength`、`forearmLength` | 肩膀到手肘、手肘到手心的長度 | 0.4、0.42 |
+| `pouch` | 新彈匣從身上哪裡拿出來 | (-0.2, 0.79) |
+| `muzzle` | 槍口在 `gun.png` 上的位置，從握把算；子彈和槍口火光從這裡出來 | (0, 1.1) |
+| `magazineWell` | 彈匣插在 `gun.png` 上的位置，從握把算 | (0.2, 0.12) |
+| `supportHand` | 沒在換彈時，手扶在 `gun.png` 上的位置，從握把算 | (0.02, 0.36) |
+
+沒有 `gun.png` 的角色，子彈還是從 `aimGrip` 加上 `muzzle` 的位置飛出去；槍畫在身體圖裡的話，把 `aimGrip` 調到槍口附近、`muzzle` 設成 0 就會對上。
+
+### 動作寫在哪裡
+
+- [`PlayerView.cs`](Assets/Scripts/Game/PlayerView.cs)：什麼時候用哪張圖、瞄準、後座力、受擊閃紅。
+- [`ReloadMotion.cs`](Assets/Scripts/Core/ReloadMotion.cs)：沒有 `reload` 圖時的換彈動作，依序是槍傾斜、抽出舊彈匣丟掉、伸手到 `pouch` 拿新的、裝上拍緊、槍擺正。
+- [`Tools/build_characters.py`](Tools/build_characters.py)：建置時把 GIF 拆成 Unity 讀得懂的格子圖。
+
+預設角色的六張 PNG 是程式畫的，改了 [`Figures.cs`](Assets/Scripts/Art/Figures.cs) 裡的 `Player…` 之後要重新輸出：
 
 ```bash
 dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters/bunny
@@ -190,7 +217,7 @@ dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters
 | `Assets/Resources/Characters` | 可以抽換的主角：圖片和關節位置 |
 | `Assets/Editor` | 網頁版的建置程式、角色圖片的匯入設定 |
 | `Tests/Core.Tests` | 規則測試與自動試玩 |
-| `Tools` | 造型預覽、字型縮減 |
+| `Tools` | 造型預覽、字型縮減、GIF 轉格子圖 |
 
 ```bash
 dotnet test Tests/Core.Tests
