@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CoverShooter.Game
 {
-    /// <summary>讀 Assets/Resources/Themes/casino 裡的 PNG；沒放那張圖就用程式畫的代替。</summary>
+    /// <summary>Assets/StreamingAssets/Themes/casino 裡的 PNG（開場時由 ArtLoader 讀進來）；沒放那張圖就用程式畫的代替。</summary>
     public static class ThemeArt
     {
         private static readonly Dictionary<string, Sprite> Sprites = new Dictionary<string, Sprite>();
@@ -19,8 +19,8 @@ namespace CoverShooter.Game
             {
                 if (settings == null)
                 {
-                    TextAsset file = Resources.Load<TextAsset>(ThemeImages.Folder + "/theme");
-                    settings = (file == null ? null : JsonUtility.FromJson<ThemeSettings>(file.text)) ?? new ThemeSettings();
+                    string json = ArtFiles.Text(ThemeImages.Folder + "/theme");
+                    settings = (json == null ? null : JsonUtility.FromJson<ThemeSettings>(json)) ?? new ThemeSettings();
                 }
                 return settings;
             }
@@ -74,7 +74,7 @@ namespace CoverShooter.Game
             });
         }
 
-        private static Texture2D Load(ThemeImage image) => Resources.Load<Texture2D>(ThemeImages.Folder + "/" + image.Name);
+        private static Texture2D Load(ThemeImage image) => ArtFiles.Texture(ThemeImages.Folder + "/" + image.Name);
 
         private static Sprite ToSprite(Texture2D texture, ThemeImage image) =>
             Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(image.PivotX, image.PivotY),

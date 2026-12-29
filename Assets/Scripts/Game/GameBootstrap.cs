@@ -20,13 +20,44 @@ namespace CoverShooter.Game
         private Effects effects;
         private Sfx sfx;
         private Camera gameCamera;
+        // 開場先把可以抽換的圖讀進來，讀完才建立遊戲
+        private ArtLoader loader;
+        private GameObject loadingScreen;
+        private Transform loadingFill;
 
         private void Awake()
         {
+            CreateCameras();
+            loader = new ArtLoader(FromUrl(Application.absoluteURL, "character"));
+
+            loadingScreen = new GameObject("Loading");
+            SpriteRenderer back = ShapeFactory.NewRenderer("Back", loadingScreen.transform, ShapeFactory.Square, 0);
+            back.color = new Color(0.2f, 0.08f, 0.12f);
+            back.transform.localScale = new Vector3(LoadingWidth + 0.1f, 0.22f, 1f);
+            SpriteRenderer fill = ShapeFactory.NewRenderer("Fill", loadingScreen.transform, ShapeFactory.Square, 1);
+            fill.color = new Color(0.95f, 0.76f, 0.31f);
+            loadingFill = fill.transform;
+            ShowLoading(0f);
+        }
+
+        private const float LoadingWidth = 4f;
+
+        private void ShowLoading(float progress)
+        {
+            float width = Mathf.Max(0.01f, LoadingWidth * progress);
+            loadingFill.localScale = new Vector3(width, 0.12f, 1f);
+            loadingFill.localPosition = new Vector3((width - LoadingWidth) / 2f, 0f, 0f);
+        }
+
+        private void Build()
+        {
+            loadingScreen.SetActive(false);
+            Destroy(loadingScreen);
+            loader = null;
+
             TextAsset json = Resources.Load<TextAsset>("balance");
             Balance balance = JsonUtility.FromJson<Balance>(json.text);
 
-            CreateCameras();
             pointer = new PointerInput(layout, balance.controls.touchAimSpeed);
             session = new GameSession(balance, Environment.TickCount);
 
@@ -45,8 +76,8 @@ namespace CoverShooter.Game
             string name = FromUrl(Application.absoluteURL, "character");
             if (name.Length == 0)
             {
-                TextAsset json = Resources.Load<TextAsset>("character");
-                name = json == null ? "" : JsonUtility.FromJson<CharacterChoice>(json.text).use ?? "";
+                string json = ArtFiles.Text("character");
+                name = json == null ? "" : JsonUtility.FromJson<CharacterChoice>(json).use ?? "";
             }
             foreach (char c in name)
             {
@@ -72,6 +103,14 @@ namespace CoverShooter.Game
         private void Update()
         {
             UpdateLayout();
+            if (loader != null)
+            {
+                loader.Update();
+                ShowLoading(loader.Progress);
+                if (!loader.IsDone)
+                    return;
+                Build();
+            }
             pointer.Refresh();
             Perform(hud.UpdateButtons(pointer));
 
@@ -184,7 +223,7 @@ namespace CoverShooter.Game
             Projection.Portrait = layout.IsPortrait;
             gameCamera.orthographicSize = layout.GameHeight / 2f;
             gameCamera.rect = new Rect(layout.ViewX, layout.ViewY, layout.ViewWidth, layout.ViewHeight);
-            hud.SetPortrait(layout.IsPortrait);
+            hud?.SetPortrait(layout.IsPortrait);
         }
     }
 }

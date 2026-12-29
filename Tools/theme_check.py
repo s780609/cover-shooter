@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""檢查 Assets/Resources/Themes/casino 裡的圖：大小、夠不夠亮、背景的牆地交界在哪。
+"""檢查 Assets/StreamingAssets/Themes/casino 裡的圖：大小、夠不夠亮、背景的牆地交界在哪。
 
     python3 Tools/theme_check.py            只印報告
     python3 Tools/theme_check.py --write    順便把量到的交界位置寫進 theme.json
@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDER = ROOT / "Assets" / "Resources" / "Themes" / "casino"
+FOLDER = ROOT / "Assets" / "StreamingAssets" / "Themes" / "casino"
 BACKGROUNDS = {"background": "horizon", "background_portrait": "horizonPortrait"}
 # 低於這個亮度的圖，在很暗的賭場地板上會看不清楚
 DARK = 40

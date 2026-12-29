@@ -12,7 +12,7 @@ namespace CoverShooter.Core
         public float y;
     }
 
-    /// <summary>Assets/Resources/character.json：現在用哪個角色（Characters 底下的資料夾名稱）。</summary>
+    /// <summary>Assets/StreamingAssets/character.json：現在用哪個角色（Characters 底下的資料夾名稱）。</summary>
     [Serializable]
     public class CharacterChoice
     {

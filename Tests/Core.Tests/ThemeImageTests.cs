@@ -11,9 +11,9 @@ namespace CoverShooter.Tests
         internal static string Root()
         {
             var folder = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-            while (folder != null && !Directory.Exists(Path.Combine(folder.FullName, "Assets", "Resources")))
+            while (folder != null && !Directory.Exists(Path.Combine(folder.FullName, "Assets", "StreamingAssets")))
                 folder = folder.Parent;
-            Assert.That(folder, Is.Not.Null, "找不到 Assets/Resources");
+            Assert.That(folder, Is.Not.Null, "找不到 Assets/StreamingAssets");
             return folder.FullName;
         }
 
@@ -55,9 +55,21 @@ namespace CoverShooter.Tests
         }
 
         [Test]
+        public void NoArtIsLeftInTheOldFolder()
+        {
+            // 放在 Resources 的圖會被打包進遊戲：遊戲不會去讀它，還會讓每次換圖都要重新建置
+            foreach (string name in new[] { "Themes", "Characters", "character.json" })
+            {
+                string old = Path.Combine(Root(), "Assets", "Resources", name);
+                Assert.That(Directory.Exists(old) || File.Exists(old), Is.False,
+                    $"Assets/Resources/{name} 已經搬到 Assets/StreamingAssets/{name}，圖片請放到新的位置");
+            }
+        }
+
+        [Test]
         public void ThemeFolder_HoldsOnlyKnownPngs()
         {
-            string folder = Path.Combine(Root(), "Assets", "Resources", ThemeImages.Folder);
+            string folder = Path.Combine(Root(), "Assets", "StreamingAssets", ThemeImages.Folder);
             Assert.That(Directory.Exists(folder), Is.True, folder);
             string[] known = ThemeImages.All.Select(i => i.Name + ".png").ToArray();
             foreach (string path in Directory.GetFiles(folder))

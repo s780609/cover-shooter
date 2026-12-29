@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """把角色資料夾裡的 GIF 拆成 Unity 讀得懂的格子圖。
 
-Unity 只會讀 GIF 的第一格，所以建置前先把每個
-Assets/Resources/Characters/角色/{peek,duck,reload}.gif
-轉成 Assets/Resources/Generated/Characters/角色/ 底下的一張格子圖（PNG）
+遊戲讀不了 GIF，所以部署前先把每個
+Assets/StreamingAssets/Characters/角色/{peek,duck,reload}.gif
+轉成 Assets/StreamingAssets/Generated/Characters/角色/ 底下的一張格子圖（PNG）
 和一份說明（JSON：幾欄幾列、每格多大、每格停幾秒）。
+部署時由 Tools/build_art.py 呼叫；在自己電腦的 Unity 編輯器裡要看 GIF 角色時才需要手動跑。
 
     python3 Tools/build_characters.py                # 轉換
-    python3 Tools/build_characters.py --remove-gifs  # 轉完把 GIF 刪掉，只給自動建置用
     python3 Tools/build_characters.py --self-test    # 檢查這支程式本身
 
 需要 Pillow：pip install pillow
@@ -174,7 +174,7 @@ def main():
     if "--self-test" in sys.argv:
         self_test()
     else:
-        build_all(ROOT / "Assets" / "Resources", "--remove-gifs" in sys.argv)
+        build_all(ROOT / "Assets" / "StreamingAssets", "--remove-gifs" in sys.argv)
 
 
 if __name__ == "__main__":

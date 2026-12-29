@@ -25,10 +25,11 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q fonttools pillow
           "$RUNNER_TEMP/venv/bin/python" Tools/build_font.py --check
-      - name: Check the GIF converter
+      - name: Check the art can be published
         run: |
           "$RUNNER_TEMP/venv/bin/python" Tools/build_characters.py --self-test
-          "$RUNNER_TEMP/venv/bin/python" Tools/build_characters.py
+          mkdir -p "$RUNNER_TEMP/player" && touch "$RUNNER_TEMP/player/index.html"
+          "$RUNNER_TEMP/venv/bin/python" Tools/build_art.py "$RUNNER_TEMP/player"
   web:
     needs: test
     runs-on: ubuntu-latest
@@ -37,7 +38,30 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - name: Check Pages source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type) || type=""
+          if [ "$type" != workflow ]; then
+            echo "::error::Pages 還沒設定好：到 Settings > Pages，把 Source 選成 GitHub Actions"
+            exit 1
+          fi
+      - id: unity
+        run: echo "version=$(awk '/^m_EditorVersion:/{print $2}' ProjectSettings/ProjectVersion.txt)" >> "$GITHUB_OUTPUT"
+
+      # 圖片不打包進遊戲（放在 Assets/StreamingAssets，遊戲開場才下載），
+      # 所以程式和設定沒變的時候，直接拿上一次建好的遊戲來用，只把圖片換掉。
+      # 只換圖的推送因此不用跑 Unity，一兩分鐘就上線。
+      - name: Reuse the last build when only the art changed
+        id: player
+        uses: actions/cache@v6
+        with:
+          path: build
+          key: player-${{ steps.unity.outputs.version }}-${{ hashFiles('Assets/**', '!Assets/StreamingAssets/**', 'ProjectSettings/**', 'Packages/manifest.json') }}
+
       - name: Check Unity secrets
+        if: steps.player.outputs.cache-hit != 'true'
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -51,31 +75,17 @@ jobs:
             echo "::error::尚未設定 Secrets：$missing（Settings > Secrets and variables > Actions）"
             exit 1
           fi
-      - name: Check Pages source
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type) || type=""
-          if [ "$type" != workflow ]; then
-            echo "::error::Pages 還沒設定好：到 Settings > Pages，把 Source 選成 GitHub Actions"
-            exit 1
-          fi
-      - name: Convert character GIFs
-        # Unity 只會讀 GIF 的第一格，所以先拆成格子圖；GIF 本身不放進遊戲
-        run: |
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install -q pillow
-          "$RUNNER_TEMP/venv/bin/python" Tools/build_characters.py --remove-gifs
       - name: Free disk space
+        if: steps.player.outputs.cache-hit != 'true'
         run: sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet
-      - id: unity
-        run: echo "version=$(awk '/^m_EditorVersion:/{print $2}' ProjectSettings/ProjectVersion.txt)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
+        if: steps.player.outputs.cache-hit != 'true'
         with:
           path: Library
           key: Library-WebGL-${{ steps.unity.outputs.version }}-${{ github.sha }}
           restore-keys: Library-WebGL-${{ steps.unity.outputs.version }}-
       - uses: game-ci/unity-builder@v5
+        if: steps.player.outputs.cache-hit != 'true'
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -87,11 +97,19 @@ jobs:
           customImage: unityci/editor:ubuntu-${{ steps.unity.outputs.version }}-webgl-4
           versioning: None
           allowDirtyBuild: true
-      - id: out
+
+      - name: Put the art next to the game
+        id: out
         run: |
+          # Unity 在容器裡用 root 建置，先把檔案拿回來才能改
+          sudo chown -R "$(id -u):$(id -g)" build
           index=$(find build -name index.html | head -1)
           test -n "$index"
-          sudo chmod -R a+rX build
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pillow
+          # GIF 轉成格子圖、複製 PNG 和 JSON、產生檔案清單 art.json
+          "$RUNNER_TEMP/venv/bin/python" Tools/build_art.py "$(dirname "$index")"
+          chmod -R a+rX build
           echo "dir=$(dirname "$index")" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         with: { path: "${{ steps.out.outputs.dir }}" }

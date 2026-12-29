@@ -8,7 +8,7 @@ using NUnit.Framework;
 
 namespace CoverShooter.Tests
 {
-    /// <summary>檢查 Assets/Resources/Characters 底下的每個角色資料夾。</summary>
+    /// <summary>檢查 Assets/StreamingAssets/Characters 底下的每個角色資料夾。</summary>
     public class CharacterFileTests
     {
         private static readonly string[] Parts = { "upper_arm", "forearm", "gun", "magazine", "muzzle_flash", "shell" };
@@ -26,10 +26,10 @@ namespace CoverShooter.Tests
         private static string ResourcesFolder()
         {
             var folder = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-            while (folder != null && !Directory.Exists(Path.Combine(folder.FullName, "Assets", "Resources")))
+            while (folder != null && !Directory.Exists(Path.Combine(folder.FullName, "Assets", "StreamingAssets")))
                 folder = folder.Parent;
-            Assert.That(folder, Is.Not.Null, "找不到 Assets/Resources");
-            return Path.Combine(folder.FullName, "Assets", "Resources");
+            Assert.That(folder, Is.Not.Null, "找不到 Assets/StreamingAssets");
+            return Path.Combine(folder.FullName, "Assets", "StreamingAssets");
         }
 
         private static IEnumerable<string> Folders() => Directory.GetDirectories(Path.Combine(ResourcesFolder(), "Characters"));

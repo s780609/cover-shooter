@@ -52,7 +52,7 @@ namespace CoverShooter.Tests
         [Test]
         public void ThemeFile_SaysWhereTheLineIsInThePictures()
         {
-            string path = System.IO.Path.Combine(ThemeImageTests.Root(), "Assets", "Resources", ThemeImages.Folder, "theme.json");
+            string path = System.IO.Path.Combine(ThemeImageTests.Root(), "Assets", "StreamingAssets", ThemeImages.Folder, "theme.json");
             var settings = System.Text.Json.JsonSerializer.Deserialize<ThemeSettings>(System.IO.File.ReadAllText(path),
                 new System.Text.Json.JsonSerializerOptions
                 {
