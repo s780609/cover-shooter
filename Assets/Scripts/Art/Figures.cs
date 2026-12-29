@@ -260,6 +260,17 @@ namespace CoverShooter.Art
             .Mirror((d, s) => d.Box(s * 0.045f, 0.5f, 0.025f, 0.3f, 0.01f, Rgb.Hex(0x5e3520), 0f, true))
             .Circle(0f, -0.04f, 0.12f, White);
 
+        /// <summary>槍口火光：往上噴，原點在槍口。角色沒有自己的 muzzle_flash.png 時用這張。</summary>
+        public static Drawing MuzzleFlash() => new Drawing(-0.7f, -0.3f, 0.7f, 1.4f, 0f)
+            .Poly(Gold, 0.02f, true, 0f, 0f, -0.2f, 0.3f, -0.07f, 0.28f, -0.3f, 0.62f, -0.05f, 0.5f, 0f, 1f, 0.05f, 0.5f, 0.3f, 0.62f, 0.07f, 0.28f, 0.2f, 0.3f)
+            .Glow(0.25f, 0.5f)
+            .Poly(Rgb.Hex(0xfff1c9), 0.02f, true, 0f, 0.04f, -0.08f, 0.26f, 0f, 0.7f, 0.08f, 0.26f);
+
+        /// <summary>彈殼。角色沒有自己的 shell.png 時用這張。</summary>
+        public static Drawing Shell() => new Drawing(-0.1f, -0.14f, 0.1f, 0.14f, 0f)
+            .Box(0f, 0f, 0.08f, 0.2f, 0.025f, Gold, 0f, true)
+            .Box(0f, -0.08f, 0.1f, 0.04f, 0.01f, Rgb.Hex(0xb8862b), 0f, true);
+
         /// <summary>掩體：0 完整、1 龜裂、2 殘破、3 全毀。</summary>
         public static Drawing Cover(int stage)
         {

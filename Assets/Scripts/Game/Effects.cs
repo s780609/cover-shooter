@@ -20,7 +20,7 @@ namespace CoverShooter.Game
         private readonly Transform world;
         private readonly WorldView view;
         private readonly Hud hud;
-        private readonly Pool chunks, rings, tracers, flashes;
+        private readonly Pool chunks, rings, tracers, flashes, shells;
         private readonly TextPool numbers;
         private readonly SpriteRenderer vignette;
         private float shakeTime;
@@ -40,6 +40,7 @@ namespace CoverShooter.Game
             flashes = new Pool("Flashes", world, ShapeFactory.Circle, order + 1);
             rings = new Pool("Rings", world, ShapeFactory.Ring, order + 2);
             chunks = new Pool("Chunks", world, ShapeFactory.Square, order + 3);
+            shells = new Pool("Shells", world, view.ShellSprite, order + 3);
             numbers = new TextPool(world, order + 4);
 
             vignette = ShapeFactory.NewRenderer("Vignette", overlay, ShapeFactory.Picture("vignette", () => Scenery.Vignette(16f)), order + 10);
@@ -60,6 +61,7 @@ namespace CoverShooter.Game
             rings.Update(dt);
             tracers.Update(dt);
             flashes.Update(dt);
+            shells.Update(dt);
             numbers.Update(dt);
 
             hurt = Mathf.Max(0f, hurt - dt * 2f);
@@ -81,6 +83,7 @@ namespace CoverShooter.Game
             rings.Clear();
             tracers.Clear();
             flashes.Clear();
+            shells.Clear();
             numbers.Clear();
             TimeWarp.Reset();
             hurt = 0f;
@@ -154,7 +157,11 @@ namespace CoverShooter.Game
             Vector2 delta = aim - muzzle;
             float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
             tracers.SpawnLine((muzzle + aim) / 2f, angle, delta.magnitude, 0.05f, 0.06f, new Color(1f, 0.93f, 0.65f, 0.8f));
-            flashes.Spawn(muzzle, Vector2.zero, 0.06f, 0.55f, 0.2f, 0f, new Color(1f, 0.9f, 0.55f, 0.95f));
+
+            // 彈殼從槍的右側彈出去，邊飛邊轉
+            Vector2 right = Quaternion.Euler(0f, 0f, view.GunAngle) * Vector2.right;
+            Vector2 velocity = right * Random.Range(2.2f, 3.4f) + Vector2.up * Random.Range(1.6f, 2.8f);
+            shells.SpawnSpinning(view.EjectPort, velocity, 0.6f, 14f, -Random.Range(500f, 1000f));
         }
 
         private void Burst(Vector2 position, int count, Color color, float speed, float size)
@@ -204,6 +211,18 @@ namespace CoverShooter.Game
                 item.Apply();
             }
 
+            /// <summary>照圖原本的大小丟出去，邊飛邊轉。</summary>
+            public void SpawnSpinning(Vector2 position, Vector2 velocity, float life, float gravity, float spin)
+            {
+                Item item = Take(position, life, Color.white);
+                item.Velocity = velocity;
+                item.Gravity = gravity;
+                item.Spin = spin;
+                item.From = item.To = Vector2.one;
+                item.Renderer.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+                item.Apply();
+            }
+
             public void SpawnLine(Vector2 position, float angle, float length, float width, float life, Color color)
             {
                 Item item = Take(position, life, color);
@@ -229,6 +248,8 @@ namespace CoverShooter.Game
                     }
                     item.Velocity.y -= item.Gravity * dt;
                     item.Renderer.transform.localPosition += (Vector3)(item.Velocity * dt);
+                    if (item.Spin != 0f)
+                        item.Renderer.transform.Rotate(0f, 0f, item.Spin * dt);
                     item.Apply();
                 }
             }
@@ -244,6 +265,7 @@ namespace CoverShooter.Game
                 Item item = items[next];
                 next = (next + 1) % items.Length;
                 item.Age = 0f;
+                item.Spin = 0f;
                 item.Life = life;
                 item.Color = color;
                 item.Renderer.enabled = true;
@@ -255,7 +277,7 @@ namespace CoverShooter.Game
             {
                 public SpriteRenderer Renderer;
                 public Vector2 Velocity, From, To;
-                public float Gravity, Age, Life;
+                public float Gravity, Age, Life, Spin;
                 public Color Color;
 
                 public void Apply()

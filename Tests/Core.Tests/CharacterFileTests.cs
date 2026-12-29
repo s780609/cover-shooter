@@ -72,6 +72,7 @@ namespace CoverShooter.Tests
                     {
                         ("peek", rig.peek), ("duck", rig.duck), ("reload", rig.reload), ("upperArm", rig.upperArm),
                         ("forearm", rig.forearm), ("gun", rig.gun), ("magazine", rig.magazine),
+                        ("muzzleFlash", rig.muzzleFlash), ("shell", rig.shell),
                     })
                     {
                         Assert.That(value.height, Is.GreaterThanOrEqualTo(0f), $"{name} {part}.height");

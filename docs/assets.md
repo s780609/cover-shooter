@@ -39,6 +39,8 @@
 | `shell.png` | 彈殼（新增），射擊時從槍身彈出來 | 直立 | 圖的中心 |
 
 - `muzzle_flash.png` 建議 280 × 240（高 1.2），`shell.png` 建議 24 × 48（高 0.24）。
+- 火光和彈殼沒放時，遊戲用內建的金色版本。
+- 探頭的 `peek.png` 如果**沒有畫**拿槍的那隻手，在 `character.json` 加上 `"aimArm": true`，遊戲會用 `upper_arm.png` 和 `forearm.png` 把手接到槍上，手會跟著槍一起動，射擊動作比較好看。
 - 手臂、槍、彈匣的位置對不上時，在同一個資料夾的 `character.json` 微調，欄位說明在 README 的「換角色」。
 
 ## 場景（`Themes/casino/`）

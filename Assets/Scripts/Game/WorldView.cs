@@ -62,6 +62,7 @@ namespace CoverShooter.Game
             cover.transform.localScale = Vector3.one * (ownCover ? 1f : 1.15f);
 
             player = new PlayerView(root, character, PlayerOrder);
+            ShellSprite = character.Shell;
 
             // 先把敵人的圖畫好，第一次出場才不會卡頓
             EnemyView.Preload();
@@ -69,6 +70,13 @@ namespace CoverShooter.Game
 
         /// <summary>槍口位置（遊戲座標）。</summary>
         public Vector2 Muzzle => player.Muzzle;
+
+        /// <summary>彈殼彈出來的位置（遊戲座標）和槍的角度（0 是槍口朝上）。</summary>
+        public Vector2 EjectPort => player.EjectPort;
+
+        public float GunAngle => player.GunAngle;
+
+        public Sprite ShellSprite { get; }
 
         public void Kick() => player.Kick();
 

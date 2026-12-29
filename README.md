@@ -164,7 +164,7 @@
 - `peek.gif` 和 `duck.gif` 會照 GIF 原本的速度循環播放。
 - `reload.gif` 在每次換彈時從頭播到尾一次，長度自動配合換彈時間（`balance.json` 的 `reloadSeconds`）。播的時候不會另外畫手臂、槍和彈匣，所以槍要畫在 GIF 裡。
 
-分開的零件，只能用 PNG，都可以省略（省略就不畫）：
+分開的零件，只能用 PNG，都可以省略（省略就不畫；火光和彈殼省略時用內建的金色版本）：
 
 | 檔名 | 內容 | 畫的方向 | 對位點 |
 |---|---|---|---|
@@ -172,6 +172,8 @@
 | `magazine.png` | 彈匣 | 插進槍的那一端朝上 | 彈匣中心 |
 | `upper_arm.png` | 縮回時靠近鏡頭那隻手的上臂 | 垂直朝下 | 肩膀 |
 | `forearm.png` | 同一隻手的前臂和手掌 | 垂直朝下 | 手肘 |
+| `muzzle_flash.png` | 槍口火光，每開一槍閃一下 | 火焰朝上噴 | 圖的底邊中央（槍口） |
+| `shell.png` | 彈殼，每開一槍從槍身彈出一顆 | 直立 | 圖的中心 |
 
 畫圖時注意：
 
@@ -201,13 +203,18 @@
 | `muzzle` | 槍口在 `gun.png` 上的位置，從握把算；子彈和槍口火光從這裡出來 | (0, 1.1) |
 | `magazineWell` | 彈匣插在 `gun.png` 上的位置，從握把算 | (0.2, 0.12) |
 | `supportHand` | 沒在換彈時，手扶在 `gun.png` 上的位置，從握把算 | (0.02, 0.36) |
+| `ejectPort` | 彈殼從 `gun.png` 的哪裡彈出來，從握把算 | (0.1, 0.4) |
+| `muzzleFlash`、`shell` | 火光和彈殼的圖，寫法和上面每張圖一樣。火光預設高 1.2、對位點在底邊中央；彈殼預設高 0.24 | |
+| `aimArm` | 探頭的身體圖**沒有畫**拿槍的手時設成 `true`，遊戲會用 `upper_arm` 和 `forearm` 從肩膀接到槍上，手就會跟著槍動 | false |
+| `aimShoulder` | `aimArm` 用的肩膀位置 | (0.3, 2.2) |
 
 沒有 `gun.png` 的角色，子彈還是從 `aimGrip` 加上 `muzzle` 的位置飛出去；槍畫在身體圖裡的話，把 `aimGrip` 調到槍口附近、`muzzle` 設成 0 就會對上。
 
 ### 動作寫在哪裡
 
-- [`PlayerView.cs`](Assets/Scripts/Game/PlayerView.cs)：什麼時候用哪張圖、瞄準、後座力、受擊閃紅。
-- [`ReloadMotion.cs`](Assets/Scripts/Core/ReloadMotion.cs)：沒有 `reload` 圖時的換彈動作，依序是槍傾斜、抽出舊彈匣丟掉、伸手到 `pouch` 拿新的、裝上拍緊、槍擺正。
+- [`PlayerView.cs`](Assets/Scripts/Game/PlayerView.cs)：什麼時候用哪張圖、瞄準、受擊閃紅，把下面兩個動作套到圖上。
+- [`FireMotion.cs`](Assets/Scripts/Core/FireMotion.cs)：射擊動作。每一發槍往後頂再彈回、整個人被壓一下、槍口閃火光、彈出彈殼；連射時槍口慢慢抬高、左右晃，停火後歸位。
+- [`ReloadMotion.cs`](Assets/Scripts/Core/ReloadMotion.cs)：沒有 `reload` 圖時的換彈動作，依序是槍傾斜、抽出舊彈匣丟掉、伸手到 `pouch` 拿新的、彈匣在手上轉一圈、裝上拍緊、槍擺正。
 - [`Tools/build_characters.py`](Tools/build_characters.py)：建置時把 GIF 拆成 Unity 讀得懂的格子圖。
 
 `bunny` 現在用的是自己準備的圖，原圖放在 [`art-source/bunny`](art-source/bunny)（不會包進遊戲）。程式畫的那一版主角還留在 [`Figures.cs`](Assets/Scripts/Art/Figures.cs) 的 `Player…`，`bunny-gif` 用的就是它；要把它輸出成六張 PNG，指定一個新的資料夾：

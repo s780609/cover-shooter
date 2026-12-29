@@ -15,7 +15,7 @@ namespace CoverShooter.Core
     }
 
     /// <summary>
-    /// 換彈動作：槍傾斜 → 手抽出舊彈匣丟掉 → 伸到腰後拿新的 → 裝上拍緊 → 槍擺正。
+    /// 換彈動作：槍傾斜 → 手抽出舊彈匣丟掉 → 伸到腰後拿新的 → 在手上轉一圈 → 裝上拍緊 → 槍擺正。
     /// 只用 CharacterRig 的關節位置算，換角色不用改這裡。
     /// </summary>
     public static class ReloadMotion
@@ -111,6 +111,9 @@ namespace CoverShooter.Core
                 handY = Lerp(wellY + holdY, restY, t);
             }
             pose.MagazineAngle = pose.GunAngle + 90f;
+            // 新彈匣從腰後拿出來，在手上轉一圈再對準彈匣口
+            if (p >= Grab && p < Present)
+                pose.MagazineAngle += 360f * Ease((p - Grab) / (Present - Grab));
 
             float fall = p - Pull;
             if (fall >= 0f && fall < FallSeconds)
@@ -128,33 +131,16 @@ namespace CoverShooter.Core
             return pose;
         }
 
-        /// <summary>兩節手臂：手肘固定往同一側彎，目標太遠就伸直。</summary>
         private static void SolveArm(CharacterRig rig, float targetX, float targetY, ref ReloadPose pose)
         {
-            float upper = rig.upperArmLength, fore = rig.forearmLength;
-            float dx = targetX - rig.shoulder.x, dy = targetY - rig.shoulder.y;
-            float distance = (float)Math.Sqrt(dx * dx + dy * dy);
-            if (distance < 0.0001f)
-            {
-                dx = 0f;
-                dy = -1f;
-                distance = 1f;
-            }
-            dx /= distance;
-            dy /= distance;
-            float reach = Math.Max(Math.Abs(upper - fore) + 0.001f, Math.Min(upper + fore - 0.001f, distance));
-
-            float along = (upper * upper - fore * fore + reach * reach) / (2f * reach);
-            float side = (float)Math.Sqrt(Math.Max(0f, upper * upper - along * along));
-            pose.ElbowX = rig.shoulder.x + dx * along + dy * side;
-            pose.ElbowY = rig.shoulder.y + dy * along - dx * side;
-            pose.HandX = rig.shoulder.x + dx * reach;
-            pose.HandY = rig.shoulder.y + dy * reach;
-            pose.UpperArmAngle = DownAngle(pose.ElbowX - rig.shoulder.x, pose.ElbowY - rig.shoulder.y);
-            pose.ForearmAngle = DownAngle(pose.HandX - pose.ElbowX, pose.HandY - pose.ElbowY);
+            ArmPose arm = Arm.Solve(rig.shoulder.x, rig.shoulder.y, rig.upperArmLength, rig.forearmLength, targetX, targetY);
+            pose.ElbowX = arm.ElbowX;
+            pose.ElbowY = arm.ElbowY;
+            pose.HandX = arm.HandX;
+            pose.HandY = arm.HandY;
+            pose.UpperArmAngle = arm.UpperArmAngle;
+            pose.ForearmAngle = arm.ForearmAngle;
         }
-
-        private static float DownAngle(float dx, float dy) => (float)(Math.Atan2(dx, -dy) * 180.0 / Math.PI);
 
         private static void OnGun(CharacterRig rig, float angle, Point2 local, out float x, out float y)
         {

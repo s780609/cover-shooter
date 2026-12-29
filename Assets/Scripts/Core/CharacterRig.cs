@@ -66,6 +66,9 @@ namespace CoverShooter.Core
         public PartRig forearm = new PartRig { pivotY = 0.7561f };
         public PartRig gun = new PartRig { pivotY = 0.2857f };
         public PartRig magazine = new PartRig();
+        /// <summary>槍口火光：對位點是圖的底邊中央，貼在槍口上。</summary>
+        public PartRig muzzleFlash = new PartRig { height = 1.2f, pivotY = 0f };
+        public PartRig shell = new PartRig { height = 0.24f };
 
         /// <summary>探頭時，槍的握把在身體上的位置。</summary>
         public Point2 aimGrip = new Point2 { x = 0.5f, y = 1.75f };
@@ -90,5 +93,12 @@ namespace CoverShooter.Core
         public Point2 magazineWell = new Point2 { x = 0.2f, y = 0.12f };
         /// <summary>沒在換彈時，手扶在槍的哪裡。</summary>
         public Point2 supportHand = new Point2 { x = 0.02f, y = 0.36f };
+        /// <summary>彈殼從 gun.png 的哪裡彈出來，從握把算。</summary>
+        public Point2 ejectPort = new Point2 { x = 0.1f, y = 0.4f };
+
+        /// <summary>探頭的身體圖沒有畫拿槍的手時設成 true，遊戲會用 upper_arm 和 forearm 接到槍上。</summary>
+        public bool aimArm;
+        /// <summary>探頭時拿槍那隻手的肩膀位置。</summary>
+        public Point2 aimShoulder = new Point2 { x = 0.3f, y = 2.2f };
     }
 }

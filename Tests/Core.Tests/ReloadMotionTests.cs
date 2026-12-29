@@ -169,5 +169,27 @@ namespace CoverShooter.Tests
                 Assert.That(Distance(pose.ElbowX, pose.ElbowY, pose.HandX, pose.HandY), Is.EqualTo(rig.forearmLength).Within(0.001f), $"p={p}");
             }
         }
+
+        [Test]
+        public void NewMagazine_SpinsOneFullTurnInTheHand_OnTheWayToTheGun()
+        {
+            var rig = new CharacterRig();
+            // 從腰後拿出來（0.54）到對準槍（0.74）之間
+            float turned = 0f, previous = ReloadMotion.At(rig, 0.54f).MagazineAngle;
+            for (int i = 1; i <= 100; i++)
+            {
+                float angle = ReloadMotion.At(rig, 0.54f + 0.2f * i / 100f).MagazineAngle;
+                // 轉滿一圈後角度可以回到 0 度那一側，畫面上是同一個方向
+                float step = angle - previous;
+                step -= 360f * (float)Math.Round(step / 360f);
+                Assert.That(Math.Abs(step), Is.LessThan(20f), "轉動要連續");
+                turned += step;
+                previous = angle;
+            }
+
+            Assert.That(Math.Abs(turned), Is.EqualTo(360f).Within(1f));
+            ReloadPose presented = ReloadMotion.At(rig, 0.74f);
+            Assert.That(presented.MagazineAngle, Is.EqualTo(presented.GunAngle + 90f).Within(0.5f), "轉完要剛好對準彈匣口");
+        }
     }
 }

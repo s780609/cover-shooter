@@ -35,6 +35,8 @@ namespace CoverShooter.Game
         public readonly Clip Peek, Duck, Reload;
         public readonly bool HasOwnDuck;
         public readonly Sprite UpperArm, Forearm, Gun, Magazine;
+        /// <summary>槍口火光和彈殼；角色沒放圖就用內建的。</summary>
+        public readonly Sprite MuzzleFlash, Shell;
         /// <summary>peek 在遊戲裡的高度，還沒乘上 Rig.scale。</summary>
         public readonly float Height;
 
@@ -60,6 +62,8 @@ namespace CoverShooter.Game
             Forearm = Part("forearm", rig.forearm, drawn ? Figures.PlayerForearm : (Func<Drawing>)null);
             Gun = Part("gun", rig.gun, drawn ? Figures.PlayerGun : (Func<Drawing>)null);
             Magazine = Part("magazine", rig.magazine, drawn ? Figures.PlayerMagazine : (Func<Drawing>)null);
+            MuzzleFlash = Part("muzzle_flash", rig.muzzleFlash, Figures.MuzzleFlash);
+            Shell = Part("shell", rig.shell, Figures.Shell);
         }
 
         /// <summary>找不到這個角色就改用預設角色。</summary>
