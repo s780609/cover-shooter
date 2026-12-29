@@ -1,12 +1,12 @@
 {
   "scale": 0.95,
 
-  "peek":     { "height": 3.5521, "pivotX": 0.5, "pivotY": 0.3803 },
-  "duck":     { "height": 3.1042, "pivotX": 0.5, "pivotY": 0.4355 },
-  "upperArm": { "height": 0.8021, "pivotX": 0.5, "pivotY": 0.75 },
-  "forearm":  { "height": 0.8229, "pivotX": 0.5, "pivotY": 0.7561 },
-  "gun":      { "height": 1.75, "pivotX": 0.5, "pivotY": 0.2857 },
-  "magazine": { "height": 0.5625, "pivotX": 0.5, "pivotY": 0.5 },
+  "peek":     { "height": 3.55, "pivotX": 0.5, "pivotY": 0.38 },
+  "duck":     { "height": 3.10, "pivotX": 0.5, "pivotY": 0.44 },
+  "upperArm": { "height": 0.80, "pivotX": 0.5, "pivotY": 0.75 },
+  "forearm":  { "height": 0.82, "pivotX": 0.5, "pivotY": 0.76 },
+  "gun":      { "height": 1.75, "pivotX": 0.5, "pivotY": 0.29 },
+  "magazine": { "height": 0.56, "pivotX": 0.5, "pivotY": 0.50 },
 
   "aimGrip": { "x": 0.5, "y": 0.5 },
 
