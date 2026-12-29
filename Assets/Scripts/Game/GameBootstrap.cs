@@ -76,7 +76,12 @@ namespace CoverShooter.Game
             Perform(hud.UpdateButtons(pointer));
 
             float dt = Time.deltaTime;
-            session.Tick(effects.TimeWarp.Apply(dt), new PlayerInput
+            float gameDt = effects.TimeWarp.Apply(dt);
+            // 每一波的最後一擊：規則已經停了，畫面跟著放慢把它播完
+            bool finishing = effects.TimeWarp.IsFinishing;
+            if (finishing)
+                dt = gameDt;
+            session.Tick(gameDt, new PlayerInput
             {
                 Held = pointer.Held && !hud.IsPressingButton,
                 AimX = pointer.Aim.x,
@@ -90,7 +95,7 @@ namespace CoverShooter.Game
             sfx.Handle(events);
 
             effects.Update(session, dt);
-            hud.Sync(session, pointer.Aim, dt);
+            hud.Sync(session, pointer.Aim, dt, effects.TimeWarp.IsFinishing);
             // 戰鬥中用遊戲的準心代替系統游標
             Cursor.visible = session.Phase != SessionPhase.Fighting || !pointer.Inside;
         }
@@ -139,9 +144,13 @@ namespace CoverShooter.Game
                     sfx.Toggle();
                     hud.ShowSound(sfx.IsOn);
                     break;
-                default:
-                    session.ChooseUpgrade(action - HudAction.ChooseFirst);
+                case HudAction.PickCard:
+                    // 牌還在翻，等演出播完才套用
                     break;
+                default:
+                    // 演出播完了，點擊的聲音在選的時候已經放過
+                    session.ChooseUpgrade(action - HudAction.ChooseFirst);
+                    return;
             }
             sfx.PlayClick();
         }

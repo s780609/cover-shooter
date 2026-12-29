@@ -240,7 +240,7 @@ namespace CoverShooter.Tests
 
     public class TimeWarpTests
     {
-        private static TimeWarp Create() => new TimeWarp(new EffectsBalance { hitStopSeconds = 0.1f, slowMotionSeconds = 0.4f, slowMotionScale = 0.25f });
+        private static TimeWarp Create() => new TimeWarp(new EffectsBalance { hitStopSeconds = 0.1f, slowMotionSeconds = 0.4f, slowMotionScale = 0.25f, finisherSeconds = 0.6f, finisherScale = 0.2f });
 
         [Test]
         public void WithoutTrigger_TimeIsUnchanged()
@@ -261,6 +261,45 @@ namespace CoverShooter.Tests
             // 還剩 0.05 秒慢動作，其餘恢復正常
             Assert.That(warp.Apply(0.1f), Is.EqualTo(0.0625f).Within(1e-5f));
             Assert.That(warp.Apply(0.1f), Is.EqualTo(0.1f));
+        }
+
+        [Test]
+        public void Finisher_SlowsWithItsOwnNumbers_ThenRecovers()
+        {
+            TimeWarp warp = Create();
+            Assert.That(warp.IsFinishing, Is.False);
+
+            warp.TriggerFinisher();
+
+            Assert.That(warp.IsFinishing, Is.True);
+            Assert.That(warp.Apply(0.5f), Is.EqualTo(0.1f).Within(1e-5f));
+            Assert.That(warp.IsFinishing, Is.True);
+            // 還剩 0.1 秒慢動作，其餘恢復正常
+            Assert.That(warp.Apply(0.2f), Is.EqualTo(0.12f).Within(1e-5f));
+            Assert.That(warp.IsFinishing, Is.False);
+            Assert.That(warp.Apply(0.1f), Is.EqualTo(0.1f));
+        }
+
+        [Test]
+        public void BossInterrupt_IsNotAFinisher()
+        {
+            TimeWarp warp = Create();
+
+            warp.Trigger();
+
+            Assert.That(warp.IsFinishing, Is.False);
+        }
+
+        [Test]
+        public void Reset_CancelsTheFinisher()
+        {
+            TimeWarp warp = Create();
+            warp.TriggerFinisher();
+
+            warp.Reset();
+
+            Assert.That(warp.IsFinishing, Is.False);
+            Assert.That(warp.Apply(0.02f), Is.EqualTo(0.02f));
         }
 
         [Test]

@@ -271,6 +271,42 @@ namespace CoverShooter.Art
             .Box(0f, 0f, 0.08f, 0.2f, 0.025f, Gold, 0f, true)
             .Box(0f, -0.08f, 0.1f, 0.04f, 0.01f, Rgb.Hex(0xb8862b), 0f, true);
 
+        /// <summary>金幣，打斷 Boss 時灑出來。沒有 coin.png 時用這張。</summary>
+        public static Drawing Coin() => new Drawing(-0.2f, -0.2f, 0.2f, 0.2f, 0f)
+            .Circle(0f, 0f, 0.17f, Rgb.Hex(0xb8862b), true)
+            .Circle(0f, 0f, 0.135f, Gold, true)
+            .Box(-0.04f, 0.04f, 0.045f, 0.12f, 0.02f, Rgb.Hex(0xfff1c9), -25f, true);
+
+        /// <summary>強化牌的牌背：黑底、酒紅菱格、金邊。沒有 card_back.png 時用這張。</summary>
+        public static Drawing CardBack()
+        {
+            Rgb ink = Rgb.Hex(0x120c12), wine = Rgb.Hex(0x7a1430);
+            var d = new Drawing(-2.05f, -2.4f, 2.05f, 2.4f, 0f);
+            d.Box(0f, 0f, 4f, 4.7f, 0.26f, Gold, 0f, true)
+                .Box(0f, 0f, 3.88f, 4.58f, 0.22f, ink, 0f, true)
+                .Box(0f, 0f, 3.46f, 4.16f, 0.1f, wine, 0f, true)
+                .Box(0f, 0f, 3.38f, 4.08f, 0.08f, ink, 0f, true);
+            for (int row = -3; row <= 3; row++)
+                for (int column = -2; column <= 2; column++)
+                    if ((row + column) % 2 == 0)
+                        d.Box(column * 0.66f, row * 0.56f, 0.34f, 0.34f, 0.02f, wine, 45f, true);
+            return d.Circle(0f, 0f, 0.62f, ink, true)
+                .Ring(0f, 0f, 0.56f, 0.05f, Gold, true)
+                .Box(0f, 0f, 0.42f, 0.42f, 0.03f, Gold, 45f, true);
+        }
+
+        /// <summary>Boss 大招放出來那一刻轉輪上的 777。沒有 boss_777.png 時用這張。</summary>
+        public static Drawing Jackpot()
+        {
+            var d = new Drawing(-0.75f, -0.75f, 0.75f, 0.75f, 0f);
+            d.Box(0f, 0f, 1.4f, 1.1f, 0.1f, Rgb.Hex(0x7a1430), 0f, true)
+                .Box(0f, 0f, 1.3f, 1f, 0.08f, Rgb.Hex(0x120c12), 0f, true);
+            foreach (float x in new[] { -0.42f, 0f, 0.42f })
+                d.Line(x - 0.14f, 0.3f, x + 0.14f, 0.3f, 0.1f, Gold, true)
+                    .Line(x + 0.14f, 0.3f, x - 0.05f, -0.32f, 0.1f, Gold, true);
+            return d;
+        }
+
         /// <summary>掩體：0 完整、1 龜裂、2 殘破、3 全毀。</summary>
         public static Drawing Cover(int stage)
         {

@@ -11,7 +11,7 @@ namespace CoverShooter.Game
     {
         private const int PoolSize = 64;
         private static readonly Color SparkColor = new Color(1f, 0.82f, 0.4f);
-        private static readonly Color BlockColor = new Color(0.62f, 0.85f, 1f);
+        private static readonly Color BlockColor = new Color(0.95f, 0.9f, 0.78f);
         private static readonly Color DustColor = new Color(0.72f, 0.75f, 0.8f);
         private static readonly Color HurtColor = new Color(1f, 0.2f, 0.25f);
         private static readonly Color BreakColor = new Color(1f, 0.75f, 0.35f);
@@ -20,7 +20,7 @@ namespace CoverShooter.Game
         private readonly Transform world;
         private readonly WorldView view;
         private readonly Hud hud;
-        private readonly Pool chunks, rings, tracers, flashes, shells;
+        private readonly Pool chunks, rings, tracers, flashes, shells, coins;
         private readonly TextPool numbers;
         private readonly SpriteRenderer vignette;
         private float shakeTime;
@@ -41,6 +41,7 @@ namespace CoverShooter.Game
             rings = new Pool("Rings", world, ShapeFactory.Ring, order + 2);
             chunks = new Pool("Chunks", world, ShapeFactory.Square, order + 3);
             shells = new Pool("Shells", world, view.ShellSprite, order + 3);
+            coins = new Pool("Coins", world, ThemeArt.Get(ThemeImages.Coin, () => ShapeFactory.Figure("coin", Figures.Coin, 200f)), order + 3);
             numbers = new TextPool(world, order + 4);
 
             vignette = ShapeFactory.NewRenderer("Vignette", overlay, ShapeFactory.Picture("vignette", () => Scenery.Vignette(16f)), order + 10);
@@ -62,6 +63,7 @@ namespace CoverShooter.Game
             tracers.Update(dt);
             flashes.Update(dt);
             shells.Update(dt);
+            coins.Update(dt);
             numbers.Update(dt);
 
             hurt = Mathf.Max(0f, hurt - dt * 2f);
@@ -86,6 +88,7 @@ namespace CoverShooter.Game
             tracers.Clear();
             flashes.Clear();
             shells.Clear();
+            coins.Clear();
             numbers.Clear();
             TimeWarp.Reset();
             hurt = 0f;
@@ -129,7 +132,7 @@ namespace CoverShooter.Game
                     for (int i = -2; i <= 2; i++)
                         Burst(new Vector2(i * 1.1f, -2.8f + Projection.StageY), 7, DustColor, 6f, 0.28f);
                     Shake(balance.coverBreakShake);
-                    hud.ShowBanner("掩體毀了！", HurtColor);
+                    hud.ShowBanner("賭桌被打爛了！", HurtColor);
                     break;
                 case GameEventType.WaveStarted:
                     hud.ShowBanner($"第 {Mathf.RoundToInt(e.Amount)} 波", Color.white);
@@ -141,7 +144,17 @@ namespace CoverShooter.Game
                     rings.Spawn(position, Vector2.zero, 0.7f, 0.3f, 4.5f, 0f, BreakColor);
                     flashes.Spawn(position, Vector2.zero, 0.25f, 3f, 0.5f, 0f, Color.white);
                     Shake(balance.bossBreakShake);
+                    // 轉輪被打停，金幣噴出來
+                    for (int i = 0; i < 28; i++)
+                    {
+                        var velocity = new Vector2(Random.Range(-4.5f, 4.5f), Random.Range(2f, 9f));
+                        coins.SpawnFlipping(position, velocity, Random.Range(0.9f, 1.5f), 13f, Random.Range(9f, 18f));
+                    }
                     hud.ShowBanner("打斷成功！", BreakColor);
+                    break;
+                case GameEventType.WaveCleared:
+                    // 每一波的最後一擊用慢動作播完，選強化的畫面等它播完才出來
+                    TimeWarp.TriggerFinisher();
                     break;
                 case GameEventType.Won:
                     for (int i = 0; i < 4; i++)
@@ -225,6 +238,18 @@ namespace CoverShooter.Game
                 item.Apply();
             }
 
+            /// <summary>像金幣一樣丟出去，邊飛邊翻面。</summary>
+            public void SpawnFlipping(Vector2 position, Vector2 velocity, float life, float gravity, float flip)
+            {
+                Item item = Take(position, life, Color.white);
+                item.Velocity = velocity;
+                item.Gravity = gravity;
+                item.Flip = flip;
+                item.From = item.To = Vector2.one;
+                item.Renderer.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-25f, 25f));
+                item.Apply();
+            }
+
             public void SpawnLine(Vector2 position, float angle, float length, float width, float life, Color color)
             {
                 Item item = Take(position, life, color);
@@ -268,6 +293,7 @@ namespace CoverShooter.Game
                 next = (next + 1) % items.Length;
                 item.Age = 0f;
                 item.Spin = 0f;
+                item.Flip = 0f;
                 item.Life = life;
                 item.Color = color;
                 item.Renderer.enabled = true;
@@ -279,14 +305,16 @@ namespace CoverShooter.Game
             {
                 public SpriteRenderer Renderer;
                 public Vector2 Velocity, From, To;
-                public float Gravity, Age, Life, Spin;
+                public float Gravity, Age, Life, Spin, Flip;
                 public Color Color;
 
                 public void Apply()
                 {
                     float t = Age / Life;
                     Vector2 size = Vector2.Lerp(From, To, t);
-                    Renderer.transform.localScale = new Vector3(size.x, size.y, 1f);
+                    // 金幣在空中翻面：把寬度壓扁再放開
+                    float width = Flip == 0f ? 1f : Mathf.Max(0.12f, Mathf.Abs(Mathf.Cos(Age * Flip)));
+                    Renderer.transform.localScale = new Vector3(size.x * width, size.y, 1f);
                     Color color = Color;
                     color.a *= 1f - t * t;
                     Renderer.color = color;

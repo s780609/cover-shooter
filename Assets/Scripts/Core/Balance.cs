@@ -128,6 +128,9 @@ namespace CoverShooter.Core
         public float hitStopSeconds;
         public float slowMotionSeconds;
         public float slowMotionScale;
+        /// <summary>每一波最後一擊的慢動作持續多久（真實秒數）、慢到幾倍。</summary>
+        public float finisherSeconds;
+        public float finisherScale;
     }
 
     [Serializable]

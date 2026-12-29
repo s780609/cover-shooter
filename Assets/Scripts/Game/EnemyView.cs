@@ -10,15 +10,20 @@ namespace CoverShooter.Game
     {
         private const float PixelsPerUnit = 128f;
         private const float BossPixelsPerUnit = 110f;
-        private static readonly Color AimColor = new Color(1f, 0.25f, 0.3f);
-        private static readonly Color ChargeColor = new Color(1f, 0.75f, 0.3f);
+        // 冷青色只留給敵人的攻擊：瞄準線、蓄力圈、子彈
+        private static readonly Color AimColor = new Color(0.2f, 0.92f, 0.98f);
+        private static readonly Color ChargeColor = new Color(0.75f, 1f, 1f);
+        private const float JackpotSeconds = 0.9f;
 
         private readonly Enemy enemy;
         private readonly GameObject root;
         private readonly SortingGroup group;
         private readonly SpriteRenderer body, bodyFlash;
         private readonly SpriteRenderer plate, plateFlash;
-        private readonly SpriteRenderer armor, core, chargeRing;
+        private readonly SpriteRenderer armor, core, chargeRing, jackpot;
+        private Vector3 weakPoint;
+        private bool wasCharging;
+        private float jackpotTime;
         private readonly SpriteRenderer aimLine;
         private readonly SpriteRenderer healthBack, healthFill;
         private readonly int baseOrder;
@@ -44,7 +49,11 @@ namespace CoverShooter.Game
                 core = ShapeFactory.NewRenderer("Core", root.transform, CoreSprite, 1);
                 armor = ShapeFactory.NewRenderer("Armor", root.transform, ArmorSprite, 2);
                 chargeRing = ShapeFactory.NewRenderer("Charge", root.transform, ShapeFactory.Ring, 5);
-                core.transform.localPosition = armor.transform.localPosition = chargeRing.transform.localPosition = WeakPointOffset();
+                jackpot = ShapeFactory.NewRenderer("Jackpot", root.transform,
+                    ThemeArt.Get(ThemeImages.BossJackpot, () => ShapeFactory.Figure("bossJackpot", Figures.Jackpot, BossPixelsPerUnit)), 3);
+                jackpot.enabled = false;
+                weakPoint = WeakPointOffset();
+                core.transform.localPosition = armor.transform.localPosition = chargeRing.transform.localPosition = jackpot.transform.localPosition = weakPoint;
             }
             bodyFlash = ShapeFactory.NewRenderer("Flash", root.transform, BodySprite(enemy.Kind, true), 3);
             bodyFlash.color = Color.clear;
@@ -144,7 +153,7 @@ namespace CoverShooter.Game
             if (aimLine != null)
                 SyncAimLine(target);
             if (enemy is Boss boss)
-                SyncBoss(boss);
+                SyncBoss(boss, dt);
         }
 
         public void Destroy()
@@ -201,11 +210,20 @@ namespace CoverShooter.Game
             aimLine.transform.localScale = new Vector3(delta.magnitude, urgent ? 0.06f : 0.03f, 1f);
         }
 
-        private void SyncBoss(Boss boss)
+        private void SyncBoss(Boss boss, float dt)
         {
             bool charging = boss.State == EnemyState.Charging;
             bool stunned = boss.State == EnemyState.Exposed;
-            armor.enabled = !charging && !stunned;
+            // 蓄力沒被打斷：轉輪停在 777，大招飛出去
+            if (wasCharging && !charging && !stunned)
+                jackpotTime = JackpotSeconds;
+            wasCharging = charging;
+            jackpotTime = stunned ? 0f : Mathf.Max(0f, jackpotTime - dt);
+            jackpot.enabled = jackpotTime > 0f;
+            jackpot.transform.localScale = Vector3.one * (1f + 0.25f * Mathf.Clamp01(jackpotTime / JackpotSeconds - 0.7f) / 0.3f);
+            // 蓄力時轉輪上下抖，看起來在轉
+            core.transform.localPosition = weakPoint + new Vector3(0f, charging ? Mathf.Sin(time * 70f) * 0.05f : 0f, 0f);
+            armor.enabled = !charging && !stunned && jackpotTime <= 0f;
             body.color = stunned ? new Color(0.6f, 0.6f, 0.7f) : Color.white;
             core.color = stunned ? new Color(0.45f, 0.4f, 0.5f) : Color.white;
             core.transform.localScale = Vector3.one * (charging ? 1f + 0.08f * Mathf.Sin(time * 14f) : 0.9f);
@@ -280,9 +298,9 @@ namespace CoverShooter.Game
             glow = ShapeFactory.NewRenderer("Shot", parent, image ?? ShapeFactory.Circle, order);
             if (picture)
                 return;
-            glow.color = new Color(1f, 0.3f, 0.3f, 0.9f);
+            glow.color = new Color(0.2f, 0.92f, 0.98f, 0.9f);
             SpriteRenderer center = ShapeFactory.NewRenderer("Center", glow.transform, ShapeFactory.Circle, order + 1);
-            center.color = new Color(1f, 0.95f, 0.75f);
+            center.color = new Color(0.9f, 1f, 1f);
             center.transform.localScale = Vector3.one * 0.55f;
         }
 
