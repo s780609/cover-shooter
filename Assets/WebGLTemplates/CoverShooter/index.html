@@ -68,6 +68,15 @@
       message.textContent = "載入失敗：" + text;
     }
 
+    // 滑鼠按著拖出視窗、觸控被系統打斷或切走分頁時，瀏覽器不一定會送「放開」，主動通知遊戲
+    function watchPointer(unity) {
+      const lost = () => unity.SendMessage("GameBootstrap", "OnPointerLost");
+      window.addEventListener("blur", lost);
+      document.addEventListener("pointercancel", lost);
+      document.addEventListener("visibilitychange", () => { if (document.hidden) lost(); });
+      document.documentElement.addEventListener("mouseleave", lost);
+    }
+
     const script = document.createElement("script");
     script.src = "Build/{{{ LOADER_FILENAME }}}";
     script.onerror = () => fail("無法下載遊戲檔案，請重新整理。");
@@ -88,8 +97,9 @@
         matchWebGLToCanvasSize: true,
       }, progress => {
         fill.style.width = Math.round(progress * 100) + "%";
-      }).then(() => {
+      }).then(unity => {
         loading.style.display = "none";
+        watchPointer(unity);
       }).catch(error => fail(error && error.message ? error.message : String(error)));
     };
     document.body.appendChild(script);

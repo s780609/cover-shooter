@@ -2,6 +2,7 @@
     "name": "CoverShooter.Game",
     "rootNamespace": "CoverShooter.Game",
     "references": [
+        "CoverShooter.Art",
         "CoverShooter.Core",
         "Unity.InputSystem",
         "UnityEngine.UI"

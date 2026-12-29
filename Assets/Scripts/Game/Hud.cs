@@ -1,0 +1,434 @@
+using System.Collections.Generic;
+using CoverShooter.Art;
+using CoverShooter.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace CoverShooter.Game
+{
+    public enum HudAction { None, Start, Restart, ChooseFirst, ChooseSecond, ChooseThird, ToggleSound }
+
+    /// <summary>
+    /// 所有介面。畫布是 1600 × 900 的 World Space Canvas，縮放 0.01，
+    /// 所以畫布座標除以 100 就是遊戲座標，不受解析度影響。
+    /// </summary>
+    public sealed class Hud
+    {
+        private const float UnitsPerGameUnit = 100f;
+        private const int CanvasOrder = 2000;
+        private const float BarWidth = 340f;
+
+        private static readonly Color PanelColor = new Color(0.11f, 0.15f, 0.25f, 0.96f);
+        private static readonly Color AccentColor = new Color(1f, 0.62f, 0.18f);
+        private static readonly Color TextColor = new Color(0.93f, 0.95f, 0.98f);
+        private static readonly Color MutedColor = new Color(0.68f, 0.74f, 0.84f);
+        private static readonly Color DarkText = new Color(0.1f, 0.11f, 0.17f);
+        private static readonly Color HealthColor = new Color(0.37f, 0.83f, 0.54f);
+        private static readonly Color CoverColor = new Color(0.36f, 0.78f, 1f);
+        private static readonly Color DangerColor = new Color(1f, 0.33f, 0.37f);
+
+        private readonly Font font;
+        private readonly PressTracker presses = new PressTracker();
+        private readonly List<HudButton> buttons = new List<HudButton>();
+
+        private readonly GameObject startScreen, fightScreen, chooseScreen, endScreen, portraitScreen, shade;
+        private readonly Bar health, cover, bossHealth, bossBreak;
+        private readonly Text ammo, ammoHint, wave, banner, endTitle, endDetail, soundLabel;
+        private readonly GameObject bossPanel, breakPanel;
+        private readonly RectTransform crosshair;
+        private readonly RectTransform[] crosshairTicks = new RectTransform[4];
+        private readonly Image[] crosshairImages;
+        private readonly Image reloadRing;
+        private readonly Card[] cards = new Card[Upgrades.OfferCount];
+
+        private GameObject currentScreen;
+        private float bannerTime;
+        private float spread;
+
+        public Hud(Transform parent)
+        {
+            font = Resources.Load<Font>("Fonts/NotoSansTC-Game");
+            if (font == null)
+                Debug.LogError("找不到字型 Resources/Fonts/NotoSansTC-Game");
+
+            var canvasObject = new GameObject("Hud", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            canvasObject.transform.SetParent(parent, false);
+            var canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.sortingOrder = CanvasOrder;
+            // 文字用兩倍解析度產生，放大到全螢幕才清楚
+            canvasObject.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 2f;
+            var root = (RectTransform)canvasObject.transform;
+            root.sizeDelta = new Vector2(ScreenLayout.GameWidth, ScreenLayout.GameHeight) * UnitsPerGameUnit;
+            root.localScale = Vector3.one / UnitsPerGameUnit;
+
+            shade = NewImage("Shade", root, 0f, 0f, 1700f, 1000f, ShapeFactory.Square, new Color(0.03f, 0.05f, 0.1f, 0.72f)).gameObject;
+
+            // 戰鬥中的資訊
+            fightScreen = NewGroup("Fight", root);
+            health = new Bar(this, fightScreen.transform, "生命", -585f, -365f, HealthColor);
+            cover = new Bar(this, fightScreen.transform, "掩體", -585f, -412f, CoverColor);
+            wave = NewText("Wave", fightScreen.transform, -640f, 405f, 280f, 50f, 30, TextAnchor.MiddleLeft, TextColor);
+            ammo = NewText("Ammo", fightScreen.transform, 620f, -365f, 300f, 70f, 52, TextAnchor.MiddleRight, TextColor);
+            ammoHint = NewText("AmmoHint", fightScreen.transform, 570f, -412f, 400f, 40f, 24, TextAnchor.MiddleRight, MutedColor);
+
+            bossPanel = NewGroup("Boss", fightScreen.transform);
+            NewText("Name", bossPanel.transform, 0f, 418f, 600f, 36f, 26, TextAnchor.MiddleCenter, TextColor).text = "失控巨械";
+            bossHealth = new Bar(this, bossPanel.transform, 0f, 388f, 640f, 18f, DangerColor);
+            breakPanel = NewGroup("Break", bossPanel.transform);
+            NewText("Hint", breakPanel.transform, 0f, 322f, 700f, 36f, 26, TextAnchor.MiddleCenter, AccentColor).text = "打核心可以打斷大招！";
+            bossBreak = new Bar(this, breakPanel.transform, 0f, 356f, 420f, 14f, AccentColor);
+
+            // 準心
+            var crosshairObject = NewGroup("Crosshair", fightScreen.transform);
+            crosshair = (RectTransform)crosshairObject.transform;
+            reloadRing = NewImage("Reload", crosshair, 0f, 0f, 92f, 92f, ShapeFactory.Ring, CoverColor);
+            reloadRing.type = Image.Type.Filled;
+            reloadRing.fillMethod = Image.FillMethod.Radial360;
+            reloadRing.fillOrigin = (int)Image.Origin360.Top;
+            var images = new List<Image> { NewImage("Dot", crosshair, 0f, 0f, 7f, 7f, ShapeFactory.Circle, Color.white) };
+            for (int i = 0; i < 4; i++)
+            {
+                Image tick = NewImage("Tick", crosshair, 0f, 0f, i % 2 == 0 ? 20f : 5f, i % 2 == 0 ? 5f : 20f, ShapeFactory.Square, Color.white);
+                crosshairTicks[i] = tick.rectTransform;
+                images.Add(tick);
+            }
+            crosshairImages = images.ToArray();
+
+            // 開始畫面
+            startScreen = NewGroup("Start", root);
+            NewText("Title", startScreen.transform, 0f, 235f, 1200f, 150f, 110, TextAnchor.MiddleCenter, TextColor).text = "掩體射擊";
+            NewText("Story", startScreen.transform, 0f, 135f, 1200f, 50f, 32, TextAnchor.MiddleCenter, AccentColor).text = "工地機械失控了，守住你的掩體！";
+            NewText("Help", startScreen.transform, 0f, 5f, 1200f, 170f, 32, TextAnchor.MiddleCenter, TextColor).text =
+                "按住：探頭射擊，朝指標位置開火\n放開：縮回掩體，自動換彈\n看到紅線和紅色子彈，就趕快放開";
+            NewButton("StartButton", startScreen.transform, 0f, -175f, 340f, 100f, "開始", HudAction.Start);
+
+            // 三選一
+            chooseScreen = NewGroup("Choose", root);
+            NewText("Title", chooseScreen.transform, 0f, 330f, 1200f, 80f, 60, TextAnchor.MiddleCenter, TextColor).text = "選一個強化";
+            for (int i = 0; i < cards.Length; i++)
+                cards[i] = new Card(this, chooseScreen.transform, (i - 1) * 460f, HudAction.ChooseFirst + i);
+
+            // 結束畫面
+            endScreen = NewGroup("End", root);
+            endTitle = NewText("Title", endScreen.transform, 0f, 190f, 1300f, 130f, 92, TextAnchor.MiddleCenter, TextColor);
+            endDetail = NewText("Detail", endScreen.transform, 0f, 70f, 1300f, 60f, 36, TextAnchor.MiddleCenter, MutedColor);
+            NewButton("RestartButton", endScreen.transform, 0f, -110f, 340f, 100f, "再玩一次", HudAction.Restart);
+
+            banner = NewText("Banner", root, 0f, 150f, 1400f, 120f, 76, TextAnchor.MiddleCenter, Color.white);
+
+            HudButton sound = NewButton("Sound", root, 700f, 405f, 150f, 54f, "音效 開", HudAction.ToggleSound);
+            sound.SetColor(PanelColor);
+            sound.Label.color = TextColor;
+            sound.Label.fontSize = 24;
+            soundLabel = sound.Label;
+
+            portraitScreen = NewGroup("Portrait", root);
+            NewImage("Back", portraitScreen.transform, 0f, 0f, 1700f, 1000f, ShapeFactory.Square, new Color(0.05f, 0.07f, 0.13f));
+            NewText("Text", portraitScreen.transform, 0f, 0f, 1500f, 200f, 120, TextAnchor.MiddleCenter, TextColor).text = "請把手機橫過來";
+            portraitScreen.SetActive(false);
+        }
+
+        /// <summary>手指是從按鈕上按下的，這段期間不能拿來射擊。</summary>
+        public bool IsPressingButton => presses.PressedOn >= 0;
+
+        public void ResetPresses() => presses.Reset();
+
+        public void ShowPortrait(bool show)
+        {
+            if (portraitScreen.activeSelf != show)
+                portraitScreen.SetActive(show);
+        }
+
+        public void ShowSound(bool on) => soundLabel.text = on ? "音效 開" : "音效 關";
+
+        public void ShowBanner(string text, Color color)
+        {
+            banner.text = text;
+            banner.color = color;
+            bannerTime = 1.6f;
+        }
+
+        public void Kick() => spread = Mathf.Min(1.5f, spread + 0.45f);
+
+        /// <summary>處理按鈕，回傳這次被點選的動作。</summary>
+        public HudAction UpdateButtons(PointerInput pointer)
+        {
+            int hovered = -1;
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                if (pointer.Inside && buttons[i].IsVisible && buttons[i].Contains(pointer.Position))
+                    hovered = i;
+            }
+            int clicked = presses.Update(pointer.Held, hovered);
+            for (int i = 0; i < buttons.Count; i++)
+                buttons[i].ShowState(i == hovered, i == hovered && i == presses.PressedOn);
+            return clicked >= 0 ? buttons[clicked].Action : HudAction.None;
+        }
+
+        public void Sync(GameSession session, Vector2 aim, float dt)
+        {
+            SwitchTo(ScreenFor(session.Phase));
+            shade.SetActive(session.Phase != SessionPhase.Fighting);
+
+            if (session.Phase == SessionPhase.Fighting)
+                SyncFight(session, aim, dt);
+            else if (session.Phase == SessionPhase.ChoosingUpgrade)
+                SyncCards(session.Offers);
+            else if (session.Phase == SessionPhase.Won || session.Phase == SessionPhase.Lost)
+                SyncEnd(session);
+
+            bannerTime = Mathf.Max(0f, bannerTime - dt);
+            Color color = banner.color;
+            color.a = Mathf.Clamp01(bannerTime * 2.5f);
+            banner.color = color;
+            banner.enabled = bannerTime > 0f && session.Phase == SessionPhase.Fighting;
+        }
+
+        private GameObject ScreenFor(SessionPhase phase)
+        {
+            switch (phase)
+            {
+                case SessionPhase.Ready:
+                    return startScreen;
+                case SessionPhase.Fighting:
+                    return fightScreen;
+                case SessionPhase.ChoosingUpgrade:
+                    return chooseScreen;
+                default:
+                    return endScreen;
+            }
+        }
+
+        private void SwitchTo(GameObject screen)
+        {
+            if (currentScreen == screen)
+                return;
+            currentScreen = screen;
+            foreach (GameObject other in new[] { startScreen, fightScreen, chooseScreen, endScreen })
+                other.SetActive(other == screen);
+            // 手指可能從上一個畫面就按著，不能讓它誤點新畫面的按鈕
+            presses.Reset();
+        }
+
+        private void SyncFight(GameSession session, Vector2 aim, float dt)
+        {
+            Defender defender = session.Defender;
+            health.Set(defender.Health / defender.MaxHealth, $"{Mathf.CeilToInt(defender.Health)}");
+            cover.Set(defender.Cover / defender.MaxCover, $"{Mathf.CeilToInt(defender.Cover)}");
+            health.SetColor(defender.Health < defender.MaxHealth * 0.3f ? DangerColor : HealthColor);
+            cover.SetColor(defender.Cover < defender.MaxCover * 0.25f ? DangerColor : CoverColor);
+            wave.text = $"第 {session.WaveNumber} / {session.WaveCount} 波";
+
+            Weapon weapon = session.Weapon;
+            bool empty = weapon.Ammo == 0;
+            ammo.text = $"{weapon.Ammo} / {weapon.MagazineSize}";
+            ammo.color = empty ? DangerColor : TextColor;
+            ammoHint.text = weapon.IsReloading ? "換彈中" : empty ? "沒子彈了，放開換彈" : "";
+            ammoHint.color = empty && !weapon.IsReloading ? DangerColor : MutedColor;
+
+            crosshair.anchoredPosition = aim * UnitsPerGameUnit;
+            spread = Mathf.Max(0f, spread - dt * 5f);
+            float gap = 24f + spread * 16f;
+            for (int i = 0; i < crosshairTicks.Length; i++)
+            {
+                float angle = i * Mathf.PI / 2f;
+                crosshairTicks[i].anchoredPosition = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * gap;
+            }
+            Color color = empty ? DangerColor : session.IsPeeking ? Color.white : new Color(1f, 1f, 1f, 0.6f);
+            foreach (Image image in crosshairImages)
+                image.color = color;
+            reloadRing.enabled = weapon.IsReloading;
+            reloadRing.fillAmount = weapon.ReloadProgress;
+
+            Boss boss = FindBoss(session);
+            bossPanel.SetActive(boss != null);
+            if (boss != null)
+            {
+                bossHealth.Set(boss.Health / boss.MaxHealth, null);
+                bool charging = boss.State == EnemyState.Charging;
+                breakPanel.SetActive(charging);
+                if (charging)
+                    bossBreak.Set(boss.BreakRatio, null);
+            }
+        }
+
+        private static Boss FindBoss(GameSession session)
+        {
+            foreach (Enemy enemy in session.Enemies)
+            {
+                if (enemy is Boss boss)
+                    return boss;
+            }
+            return null;
+        }
+
+        private void SyncCards(IReadOnlyList<UpgradeOption> offers)
+        {
+            for (int i = 0; i < cards.Length; i++)
+                cards[i].Show(i < offers.Count ? offers[i] : null);
+        }
+
+        private void SyncEnd(GameSession session)
+        {
+            bool won = session.Phase == SessionPhase.Won;
+            endTitle.text = won ? "工地守住了！" : "掩體失守";
+            endTitle.color = won ? AccentColor : DangerColor;
+            endDetail.text = won ? "失控巨械已經停機，辛苦了" : $"撐到第 {session.WaveNumber} 波，記得看到紅線就縮回去";
+        }
+
+        private static GameObject NewGroup(string name, Transform parent)
+        {
+            var group = new GameObject(name, typeof(RectTransform));
+            Place((RectTransform)group.transform, parent, 0f, 0f, 0f, 0f);
+            return group;
+        }
+
+        private static void Place(RectTransform rect, Transform parent, float x, float y, float width, float height)
+        {
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static Image NewImage(string name, Transform parent, float x, float y, float width, float height, Sprite sprite, Color color)
+        {
+            var image = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
+            Place(image.rectTransform, parent, x, y, width, height);
+            image.sprite = sprite;
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static Image NewPanel(string name, Transform parent, float x, float y, float width, float height, Color color)
+        {
+            Image image = NewImage(name, parent, x, y, width, height, ShapeFactory.RoundedPanel, color);
+            image.type = Image.Type.Sliced;
+            return image;
+        }
+
+        private Text NewText(string name, Transform parent, float x, float y, float width, float height, int size, TextAnchor anchor, Color color)
+        {
+            var text = new GameObject(name, typeof(RectTransform)).AddComponent<Text>();
+            Place(text.rectTransform, parent, x, y, width, height);
+            text.font = font;
+            text.fontSize = size;
+            text.alignment = anchor;
+            text.color = color;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.lineSpacing = 1.1f;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        private HudButton NewButton(string name, Transform parent, float x, float y, float width, float height, string label, HudAction action)
+        {
+            Image image = NewPanel(name, parent, x, y, width, height, AccentColor);
+            Text text = NewText("Label", image.transform, 0f, 0f, width, height, 44, TextAnchor.MiddleCenter, DarkText);
+            text.text = label;
+            var button = new HudButton(image, text, action);
+            buttons.Add(button);
+            return button;
+        }
+
+        /// <summary>按鈕。點選由 PressTracker 判定，不用 EventSystem。</summary>
+        private sealed class HudButton
+        {
+            private readonly Image image;
+            private readonly Rect area;
+            private Color color;
+
+            public HudButton(Image image, Text label, HudAction action)
+            {
+                this.image = image;
+                Label = label;
+                Action = action;
+                color = image.color;
+                Vector2 size = image.rectTransform.sizeDelta / UnitsPerGameUnit;
+                area = new Rect(image.rectTransform.anchoredPosition / UnitsPerGameUnit - size / 2f, size);
+            }
+
+            public Text Label { get; }
+            public HudAction Action { get; }
+            public bool IsVisible => image.gameObject.activeInHierarchy;
+
+            public bool Contains(Vector2 point) => area.Contains(point);
+
+            public void SetColor(Color value) => color = value;
+
+            public void ShowState(bool hovered, bool pressed)
+            {
+                image.color = pressed ? Color.Lerp(color, Color.black, 0.2f) : hovered ? Color.Lerp(color, Color.white, 0.15f) : color;
+                image.rectTransform.localScale = Vector3.one * (pressed ? 0.97f : 1f);
+            }
+        }
+
+        private sealed class Card
+        {
+            private readonly GameObject root;
+            private readonly Image icon;
+            private readonly Text title, description;
+            private string shownId;
+
+            public Card(Hud hud, Transform parent, float x, HudAction action)
+            {
+                HudButton button = hud.NewButton("Card", parent, x, -20f, 410f, 480f, "", action);
+                button.SetColor(PanelColor);
+                Transform panel = button.Label.transform.parent;
+                root = panel.gameObject;
+                icon = NewImage("Icon", panel, 0f, 95f, 190f, 190f, null, Color.white);
+                title = hud.NewText("Title", panel, 0f, -60f, 390f, 60f, 44, TextAnchor.MiddleCenter, TextColor);
+                description = hud.NewText("Description", panel, 0f, -135f, 390f, 50f, 32, TextAnchor.MiddleCenter, AccentColor);
+            }
+
+            public void Show(UpgradeOption offer)
+            {
+                root.SetActive(offer != null);
+                if (offer == null || shownId == offer.Id)
+                    return;
+                shownId = offer.Id;
+                string id = offer.Id;
+                icon.sprite = ShapeFactory.Figure("icon/" + id, () => Icons.Upgrade(id), 160f);
+                title.text = offer.Title;
+                description.text = offer.Description;
+            }
+        }
+
+        private sealed class Bar
+        {
+            private readonly RectTransform fill;
+            private readonly Image fillImage;
+            private readonly Text value;
+            private readonly float width;
+
+            /// <summary>左邊有名稱、右邊有數字的橫條。</summary>
+            public Bar(Hud hud, Transform parent, string label, float x, float y, Color color)
+                : this(hud, parent, x, y, BarWidth, 26f, color)
+            {
+                hud.NewText(label, parent, x - BarWidth / 2f + 38f, y, 60f, 30f, 22, TextAnchor.MiddleCenter, Color.white);
+                value = hud.NewText("Value", parent, x + BarWidth / 2f + 46f, y, 70f, 30f, 26, TextAnchor.MiddleLeft, TextColor);
+            }
+
+            public Bar(Hud hud, Transform parent, float x, float y, float width, float height, Color color)
+            {
+                this.width = width;
+                NewImage("Back", parent, x, y, width + 8f, height + 8f, ShapeFactory.Square, new Color(0.05f, 0.07f, 0.12f, 0.85f));
+                fillImage = NewImage("Fill", parent, x - width / 2f, y, width, height, ShapeFactory.Square, color);
+                fill = fillImage.rectTransform;
+                fill.pivot = new Vector2(0f, 0.5f);
+            }
+
+            public void Set(float ratio, string text)
+            {
+                fill.sizeDelta = new Vector2(width * Mathf.Clamp01(ratio), fill.sizeDelta.y);
+                if (value != null)
+                    value.text = text;
+            }
+
+            public void SetColor(Color color) => fillImage.color = color;
+        }
+    }
+}

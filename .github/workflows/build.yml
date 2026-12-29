@@ -18,6 +18,11 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with: { dotnet-version: 8.0.x }
       - run: dotnet test Tests/Core.Tests
+      - name: Check font covers all UI text
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q fonttools
+          "$RUNNER_TEMP/venv/bin/python" Tools/build_font.py --check
   web:
     needs: test
     runs-on: ubuntu-latest

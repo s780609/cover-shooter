@@ -1,0 +1,291 @@
+using CoverShooter.Art;
+using CoverShooter.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace CoverShooter.Game
+{
+    /// <summary>一個敵人的畫面。狀態要一眼看得出來：槍兵瞄準線、盾牌舉放、Boss 核心開合與蓄力圈。</summary>
+    public sealed class EnemyView
+    {
+        private const float PixelsPerUnit = 128f;
+        private const float BossPixelsPerUnit = 110f;
+        private static readonly Color AimColor = new Color(1f, 0.25f, 0.3f);
+        private static readonly Color ChargeColor = new Color(1f, 0.75f, 0.3f);
+
+        private readonly Enemy enemy;
+        private readonly GameObject root;
+        private readonly SortingGroup group;
+        private readonly SpriteRenderer body, bodyFlash;
+        private readonly SpriteRenderer plate, plateFlash;
+        private readonly SpriteRenderer armor, core, chargeRing;
+        private readonly SpriteRenderer aimLine;
+        private readonly SpriteRenderer healthBack, healthFill;
+        private readonly int baseOrder;
+        private readonly float aimSeconds;
+        private readonly float phase;
+
+        private float time;
+        private float aimTime;
+        private float flash, blockFlash, lunge;
+        private float shieldDown;
+
+        public EnemyView(Enemy enemy, Transform parent, float aimSeconds, int baseOrder, int aimLineOrder)
+        {
+            this.enemy = enemy;
+            this.aimSeconds = aimSeconds;
+            this.baseOrder = baseOrder;
+            phase = enemy.Id * 1.7f;
+
+            root = new GameObject(enemy.Kind + " " + enemy.Id);
+            root.transform.SetParent(parent, false);
+            group = root.AddComponent<SortingGroup>();
+
+            body = ShapeFactory.NewRenderer("Body", root.transform, BodySprite(enemy.Kind, false), 0);
+            if (enemy.Kind == EnemyKind.Boss)
+            {
+                core = ShapeFactory.NewRenderer("Core", root.transform, CoreSprite, 1);
+                armor = ShapeFactory.NewRenderer("Armor", root.transform, ArmorSprite, 2);
+                chargeRing = ShapeFactory.NewRenderer("Charge", root.transform, ShapeFactory.Ring, 5);
+                core.transform.localPosition = armor.transform.localPosition = chargeRing.transform.localPosition = WeakPointOffset();
+            }
+            bodyFlash = ShapeFactory.NewRenderer("Flash", root.transform, BodySprite(enemy.Kind, true), 3);
+            bodyFlash.color = Color.clear;
+
+            if (enemy.Kind == EnemyKind.Shield)
+            {
+                plate = ShapeFactory.NewRenderer("Plate", root.transform, PlateSprite(false), 4);
+                plateFlash = ShapeFactory.NewRenderer("PlateFlash", plate.transform, PlateSprite(true), 5);
+                plateFlash.color = Color.clear;
+            }
+
+            if (enemy.Kind == EnemyKind.Rifleman)
+            {
+                aimLine = ShapeFactory.NewRenderer("AimLine", parent, ShapeFactory.Square, aimLineOrder);
+                aimLine.enabled = false;
+            }
+
+            if (enemy.Kind != EnemyKind.Boss)
+            {
+                float top = enemy.Kind == EnemyKind.Rifleman ? 1.35f : 1.05f;
+                healthBack = ShapeFactory.NewRenderer("HealthBack", root.transform, ShapeFactory.Square, 6);
+                healthBack.color = new Color(0.06f, 0.08f, 0.13f, 0.85f);
+                healthBack.transform.localPosition = new Vector3(0f, top, 0f);
+                healthBack.transform.localScale = new Vector3(1.08f, 0.16f, 1f);
+                healthFill = ShapeFactory.NewRenderer("HealthFill", root.transform, ShapeFactory.Square, 7);
+                healthFill.color = new Color(1f, 0.42f, 0.4f);
+                healthFill.transform.localPosition = new Vector3(0f, top, 0f);
+            }
+        }
+
+        private static Sprite CoreSprite => ShapeFactory.Figure("bossCore", Figures.BossCore, BossPixelsPerUnit);
+
+        private static Sprite ArmorSprite => ShapeFactory.Figure("bossArmor", Figures.BossArmor, BossPixelsPerUnit);
+
+        public static void Preload()
+        {
+            foreach (EnemyKind kind in new[] { EnemyKind.Rusher, EnemyKind.Rifleman, EnemyKind.Shield, EnemyKind.Boss })
+            {
+                BodySprite(kind, false);
+                BodySprite(kind, true);
+            }
+            PlateSprite(false);
+            PlateSprite(true);
+            _ = CoreSprite;
+            _ = ArmorSprite;
+        }
+
+        public void Flash(bool blocked)
+        {
+            if (blocked)
+                blockFlash = 1f;
+            else
+                flash = 1f;
+        }
+
+        public void Lunge() => lunge = 1f;
+
+        /// <summary>子彈射出的位置（遊戲座標）。</summary>
+        public Vector2 MuzzlePosition(bool ultimate)
+        {
+            Vector3 local;
+            switch (enemy.Kind)
+            {
+                case EnemyKind.Rifleman:
+                    local = new Vector3(0.52f, -0.6f, 0f);
+                    break;
+                case EnemyKind.Boss:
+                    local = ultimate ? WeakPointOffset() : new Vector3(-2.25f, -1.6f, 0f);
+                    break;
+                default:
+                    local = Vector3.zero;
+                    break;
+            }
+            return root.transform.localPosition + local * root.transform.localScale.x;
+        }
+
+        public void Sync(Vector2 target, float dt)
+        {
+            time += dt;
+            flash = Mathf.Max(0f, flash - dt * 12f);
+            blockFlash = Mathf.Max(0f, blockFlash - dt * 12f);
+            lunge = Mathf.Max(0f, lunge - dt * 5f);
+
+            ScreenPoint p = Projection.ToScreen(enemy.X, enemy.Depth);
+            float bob = Mathf.Abs(Mathf.Sin(time * 7f + phase)) * 0.07f * (IsWalking ? 1f : 0.25f);
+            float shiver = enemy.Kind == EnemyKind.Boss && enemy.State == EnemyState.Exposed ? Mathf.Sin(time * 45f) * 0.06f : 0f;
+            float strike = Mathf.Sin(lunge * Mathf.PI) * 0.3f;
+            root.transform.localPosition = new Vector3(p.X + shiver * p.Scale, p.Y + (bob - strike) * p.Scale, 0f);
+            root.transform.localScale = Vector3.one * p.Scale;
+            group.sortingOrder = baseOrder + Mathf.RoundToInt((1f - enemy.Depth) * 1000f);
+
+            bodyFlash.color = new Color(1f, 1f, 1f, flash * 0.85f);
+            SyncHealthBar();
+            if (plate != null)
+                SyncShield(dt);
+            if (aimLine != null)
+                SyncAimLine(target, dt);
+            if (enemy is Boss boss)
+                SyncBoss(boss);
+        }
+
+        public void Destroy()
+        {
+            Object.Destroy(root);
+            if (aimLine != null)
+                Object.Destroy(aimLine.gameObject);
+        }
+
+        private bool IsWalking => enemy.State == EnemyState.Advancing || (enemy.Kind == EnemyKind.Shield && enemy.State == EnemyState.Guarding);
+
+        private void SyncHealthBar()
+        {
+            if (healthFill == null)
+                return;
+            float ratio = enemy.Health / enemy.MaxHealth;
+            bool visible = ratio < 1f;
+            healthBack.enabled = healthFill.enabled = visible;
+            Vector3 position = healthFill.transform.localPosition;
+            position.x = (ratio - 1f) * 0.5f;
+            healthFill.transform.localPosition = position;
+            healthFill.transform.localScale = new Vector3(ratio, 0.09f, 1f);
+        }
+
+        private void SyncShield(float dt)
+        {
+            shieldDown = Mathf.MoveTowards(shieldDown, enemy.State == EnemyState.Exposed ? 1f : 0f, dt * 6f);
+            float t = Mathf.SmoothStep(0f, 1f, shieldDown);
+            plate.transform.localPosition = Vector3.Lerp(new Vector3(0f, -0.1f, 0f), new Vector3(-0.78f, -0.45f, 0f), t);
+            plate.transform.localScale = Vector3.one * Mathf.Lerp(1f, 0.72f, t);
+            plate.transform.localRotation = Quaternion.Euler(0f, 0f, 22f * t);
+            plateFlash.color = new Color(1f, 0.95f, 0.6f, blockFlash * 0.8f);
+        }
+
+        private void SyncAimLine(Vector2 target, float dt)
+        {
+            bool aiming = enemy.State == EnemyState.Aiming;
+            aimLine.enabled = aiming;
+            if (!aiming)
+            {
+                aimTime = 0f;
+                return;
+            }
+
+            aimTime += dt;
+            float progress = Mathf.Clamp01(aimTime / aimSeconds);
+            // 快開火時變粗並快速閃爍
+            bool urgent = progress > 0.75f;
+            float blink = urgent && Mathf.Repeat(aimTime, 0.1f) < 0.05f ? 0.35f : 1f;
+            Color color = AimColor;
+            color.a = Mathf.Lerp(0.25f, 0.95f, progress) * blink;
+            aimLine.color = color;
+
+            Vector2 from = MuzzlePosition(false);
+            Vector2 delta = target - from;
+            aimLine.transform.localPosition = (from + target) / 2f;
+            aimLine.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+            aimLine.transform.localScale = new Vector3(delta.magnitude, urgent ? 0.06f : 0.03f, 1f);
+        }
+
+        private void SyncBoss(Boss boss)
+        {
+            bool charging = boss.State == EnemyState.Charging;
+            bool stunned = boss.State == EnemyState.Exposed;
+            armor.enabled = !charging && !stunned;
+            body.color = stunned ? new Color(0.6f, 0.6f, 0.7f) : Color.white;
+            core.color = stunned ? new Color(0.45f, 0.4f, 0.5f) : Color.white;
+            core.transform.localScale = Vector3.one * (charging ? 1f + 0.08f * Mathf.Sin(time * 14f) : 0.9f);
+
+            // 圈圈縮到核心大小時就會放出大招
+            chargeRing.enabled = charging;
+            float size = Mathf.Lerp(4.2f, 1.3f, boss.ChargeProgress);
+            chargeRing.transform.localScale = new Vector3(size, size, 1f);
+            chargeRing.color = Color.Lerp(ChargeColor, AimColor, boss.ChargeProgress);
+        }
+
+        private Vector3 WeakPointOffset()
+        {
+            var boss = (Boss)enemy;
+            ScreenPoint center = Projection.ToScreen(boss.X, boss.Depth);
+            ScreenPoint weak = boss.WeakPoint;
+            return new Vector3((weak.X - center.X) / center.Scale, (weak.Y - center.Y) / center.Scale, 0f);
+        }
+
+        private static Sprite BodySprite(EnemyKind kind, bool white)
+        {
+            float ppu = kind == EnemyKind.Boss ? BossPixelsPerUnit : PixelsPerUnit;
+            System.Func<Drawing> draw;
+            switch (kind)
+            {
+                case EnemyKind.Rusher:
+                    draw = Figures.Rusher;
+                    break;
+                case EnemyKind.Rifleman:
+                    draw = Figures.Rifleman;
+                    break;
+                case EnemyKind.Shield:
+                    draw = Figures.ShieldBody;
+                    break;
+                default:
+                    draw = Figures.BossBody;
+                    break;
+            }
+            string key = "enemy" + kind;
+            return white ? ShapeFactory.FigureWhite(key, draw, ppu) : ShapeFactory.Figure(key, draw, ppu);
+        }
+
+        private static Sprite PlateSprite(bool white) => white
+            ? ShapeFactory.FigureWhite("plate", Figures.ShieldPlate, PixelsPerUnit)
+            : ShapeFactory.Figure("plate", Figures.ShieldPlate, PixelsPerUnit);
+    }
+
+    /// <summary>飛向玩家的子彈，越靠近越大；傷害越高也越大。</summary>
+    public sealed class ShotView
+    {
+        private readonly Shot shot;
+        private readonly Vector2 origin;
+        private readonly SpriteRenderer glow, center;
+        private readonly float size;
+
+        public ShotView(Shot shot, Vector2 origin, Transform parent, int order)
+        {
+            this.shot = shot;
+            this.origin = origin;
+            size = Mathf.Clamp(0.25f + shot.Damage / 120f, 0.3f, 1.6f);
+            glow = ShapeFactory.NewRenderer("Shot", parent, ShapeFactory.Circle, order);
+            glow.color = new Color(1f, 0.3f, 0.3f, 0.9f);
+            center = ShapeFactory.NewRenderer("Center", glow.transform, ShapeFactory.Circle, order + 1);
+            center.color = new Color(1f, 0.95f, 0.75f);
+            center.transform.localScale = Vector3.one * 0.55f;
+        }
+
+        public void Sync(Vector2 target)
+        {
+            float t = 1f - Mathf.Clamp01(shot.TimeToImpact / shot.TravelSeconds);
+            glow.transform.localPosition = Vector2.Lerp(origin, target, t);
+            glow.transform.localScale = Vector3.one * (size * Mathf.Lerp(0.5f, 1.15f, t));
+        }
+
+        public void Destroy() => Object.Destroy(glow.gameObject);
+    }
+}

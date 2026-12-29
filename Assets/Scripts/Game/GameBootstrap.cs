@@ -1,52 +1,148 @@
+using System;
+using System.Collections.Generic;
+using CoverShooter.Core;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace CoverShooter.Game
 {
-    /// <summary>場景裡唯一的物件。暫時只顯示一個按住會變色的圓，用來確認輸入與畫面正常。</summary>
+    /// <summary>
+    /// 場景裡唯一的物件，其他東西都由它在執行時建立。
+    /// 每次更新：讀輸入 → 推進規則 → 播放事件的特效與音效 → 更新畫面。
+    /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
-        private SpriteRenderer circle;
+        private readonly ScreenLayout layout = new ScreenLayout();
+        private PointerInput pointer;
+        private GameSession session;
+        private WorldView world;
+        private Hud hud;
+        private Effects effects;
+        private Sfx sfx;
+        private Camera gameCamera;
 
         private void Awake()
         {
-            var cameraObject = new GameObject("Main Camera");
-            var mainCamera = cameraObject.AddComponent<Camera>();
-            mainCamera.orthographic = true;
-            mainCamera.orthographicSize = 4.5f;
-            mainCamera.clearFlags = CameraClearFlags.SolidColor;
-            mainCamera.backgroundColor = new Color(0.07f, 0.09f, 0.14f);
-            cameraObject.transform.position = new Vector3(0f, 0f, -10f);
+            TextAsset json = Resources.Load<TextAsset>("balance");
+            Balance balance = JsonUtility.FromJson<Balance>(json.text);
 
-            circle = new GameObject("Circle").AddComponent<SpriteRenderer>();
-            circle.sprite = CreateCircle(256);
-            circle.transform.localScale = Vector3.one * 3f;
+            CreateCameras();
+            pointer = new PointerInput(layout);
+            session = new GameSession(balance, Environment.TickCount);
+
+            // 會震動的東西放 World，介面放 Overlay
+            Transform worldRoot = new GameObject("World").transform;
+            Transform overlay = new GameObject("Overlay").transform;
+            world = new WorldView(worldRoot, balance);
+            hud = new Hud(overlay);
+            effects = new Effects(balance.effects, worldRoot, overlay, world, hud);
+            sfx = new Sfx(gameObject);
         }
 
         private void Update()
         {
-            Pointer pointer = Pointer.current;
-            bool held = pointer != null && pointer.press.isPressed;
-            circle.color = held ? new Color(1f, 0.45f, 0.2f) : new Color(0.3f, 0.8f, 1f);
+            UpdateLayout();
+            hud.ShowPortrait(layout.IsPortrait);
+            AudioListener.pause = layout.IsPortrait;
+            if (layout.IsPortrait)
+            {
+                LosePointer();
+                return;
+            }
+
+            pointer.Refresh();
+            Perform(hud.UpdateButtons(pointer));
+
+            float dt = Time.deltaTime;
+            session.Tick(effects.TimeWarp.Apply(dt), new PlayerInput
+            {
+                Held = pointer.Held && !hud.IsPressingButton,
+                AimX = pointer.Position.x,
+                AimY = pointer.Position.y,
+            });
+
+            List<GameEvent> events = session.DrainEvents();
+            effects.Handle(events);
+            sfx.Handle(events);
+
+            world.Sync(session, pointer.Position, dt);
+            effects.Update(session, dt);
+            hud.Sync(session, pointer.Position, dt);
         }
 
-        private static Sprite CreateCircle(int size)
+        private void OnApplicationFocus(bool hasFocus)
         {
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            var pixels = new Color32[size * size];
-            float center = (size - 1) / 2f;
-            for (int y = 0; y < size; y++)
+            if (!hasFocus)
+                LosePointer();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused)
+                LosePointer();
+        }
+
+        /// <summary>網頁模板在指標離開頁面、觸控被取消時呼叫（SendMessage）。</summary>
+        public void OnPointerLost() => LosePointer();
+
+        private void LosePointer()
+        {
+            // 分頁切換可能在 Awake 之前就通知
+            pointer?.Lose();
+            hud?.ResetPresses();
+        }
+
+        private void Perform(HudAction action)
+        {
+            switch (action)
             {
-                for (int x = 0; x < size; x++)
-                {
-                    float distance = Mathf.Sqrt((x - center) * (x - center) + (y - center) * (y - center));
-                    byte alpha = (byte)(Mathf.Clamp01(size / 2f - 1f - distance) * 255f);
-                    pixels[y * size + x] = new Color32(255, 255, 255, alpha);
-                }
+                case HudAction.None:
+                    return;
+                case HudAction.Start:
+                    sfx.Initialize();
+                    session.Start();
+                    break;
+                case HudAction.Restart:
+                    effects.Clear();
+                    session.Restart(Environment.TickCount);
+                    break;
+                case HudAction.ToggleSound:
+                    sfx.Toggle();
+                    hud.ShowSound(sfx.IsOn);
+                    break;
+                default:
+                    session.ChooseUpgrade(action - HudAction.ChooseFirst);
+                    break;
             }
-            texture.SetPixels32(pixels);
-            texture.Apply();
-            return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
+            sfx.PlayClick();
+        }
+
+        private void CreateCameras()
+        {
+            // 底層鏡頭把 16:9 以外的部分塗黑
+            Camera back = NewCamera("Black Bars", -10f);
+            back.cullingMask = 0;
+            back.backgroundColor = Color.black;
+
+            gameCamera = NewCamera("Game Camera", 0f);
+            gameCamera.orthographicSize = ScreenLayout.GameHeight / 2f;
+            gameCamera.backgroundColor = Color.black;
+            gameCamera.gameObject.AddComponent<AudioListener>();
+        }
+
+        private static Camera NewCamera(string name, float depth)
+        {
+            var result = new GameObject(name).AddComponent<Camera>();
+            result.orthographic = true;
+            result.clearFlags = CameraClearFlags.SolidColor;
+            result.depth = depth;
+            result.transform.position = new Vector3(0f, 0f, -10f);
+            return result;
+        }
+
+        private void UpdateLayout()
+        {
+            layout.Resize(Screen.width, Screen.height);
+            gameCamera.rect = new Rect(layout.ViewX, layout.ViewY, layout.ViewWidth, layout.ViewHeight);
         }
     }
 }
