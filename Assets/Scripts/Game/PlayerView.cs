@@ -135,8 +135,9 @@ namespace CoverShooter.Game
             Place(gun, pose.GunX, pose.GunY, pose.GunAngle, 1f);
             Place(magazine, pose.MagazineX, pose.MagazineY, pose.MagazineAngle, pose.MagazineVisible ? 1f : 0f);
             Place(dropped, pose.DropX, pose.DropY, pose.DropAngle, pose.DropAlpha);
-            Place(upperArm, rig.shoulder.x, rig.shoulder.y, pose.UpperArmAngle, 1f);
-            Place(forearm, pose.ElbowX, pose.ElbowY, pose.ForearmAngle, 1f);
+            float arm = rig.restArm ? 1f : 0f;
+            Place(upperArm, rig.shoulder.x, rig.shoulder.y, pose.UpperArmAngle, arm);
+            Place(forearm, pose.ElbowX, pose.ElbowY, pose.ForearmAngle, arm);
         }
 
         private void HideParts()
