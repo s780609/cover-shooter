@@ -8,7 +8,7 @@ namespace CoverShooter.Tests
     /// <summary>主角以外可以用 PNG 換掉的圖：清單本身、資料夾裡的檔案、說明文件三邊要一致。</summary>
     public class ThemeImageTests
     {
-        private static string Root()
+        internal static string Root()
         {
             var folder = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
             while (folder != null && !Directory.Exists(Path.Combine(folder.FullName, "Assets", "Resources")))
@@ -63,7 +63,7 @@ namespace CoverShooter.Tests
             foreach (string path in Directory.GetFiles(folder))
             {
                 string file = Path.GetFileName(path);
-                if (file == ".gitkeep")
+                if (file == ".gitkeep" || file == "theme.json")
                     continue;
                 Assert.That(known, Does.Contain(file), $"{ThemeImages.Folder}/{file} 不是遊戲會讀的檔名（大小寫也要一樣），可用的檔名在 docs/assets.md");
             }
