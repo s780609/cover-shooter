@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CoverShooter.Core;
 using UnityEngine;
+using UnityEngine.Scripting;
 
 namespace CoverShooter.Game
 {
@@ -86,6 +87,8 @@ namespace CoverShooter.Game
         }
 
         /// <summary>網頁模板在指標離開頁面、觸控被取消時呼叫（SendMessage）。</summary>
+        // 程式裡沒有人直接呼叫它，標記後建置才不會把它當成沒用到而移除
+        [Preserve]
         public void OnPointerLost() => LosePointer();
 
         private void LosePointer()
