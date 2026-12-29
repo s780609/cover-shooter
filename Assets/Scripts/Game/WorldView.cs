@@ -26,8 +26,8 @@ namespace CoverShooter.Game
         private readonly Transform root;
         /// <summary>主角和掩體站的地方；手機直立時整個往下移到畫面底部。</summary>
         private readonly Transform stage;
-        private readonly SpriteRenderer background;
-        private SpriteRenderer backgroundTall;
+        private readonly GameObject background;
+        private GameObject backgroundTall;
         private readonly Balance balance;
         private readonly Dictionary<int, EnemyView> enemies = new Dictionary<int, EnemyView>();
         private readonly Dictionary<Shot, ShotView> shots = new Dictionary<Shot, ShotView>();
@@ -45,10 +45,8 @@ namespace CoverShooter.Game
             this.root = root;
             this.balance = balance;
 
-            background = ShapeFactory.NewRenderer("Background", root,
-                ThemeArt.Get(ThemeImages.Background, () => ShapeFactory.Picture("background", () => Scenery.Background(90f))), BackgroundOrder);
-            // 比畫面大一點，震動時才不會露出邊緣
-            background.transform.localScale = Vector3.one * 1.08f;
+            background = NewBackground("Background", ThemeImages.Background, false,
+                () => ShapeFactory.Picture("background", () => Scenery.Background(90f)));
 
             stage = new GameObject("Stage").transform;
             stage.SetParent(root, false);
@@ -118,13 +116,41 @@ namespace CoverShooter.Game
             // 直式的背景第一次用到才準備，只在電腦上玩的人不用等
             if (portrait && backgroundTall == null)
             {
-                backgroundTall = ShapeFactory.NewRenderer("BackgroundTall", root,
-                    ThemeArt.Get(ThemeImages.BackgroundPortrait, () => ShapeFactory.Picture("backgroundTall", () => Scenery.Background(90f, true))), BackgroundOrder);
-                backgroundTall.transform.localScale = Vector3.one * 1.08f;
+                backgroundTall = NewBackground("BackgroundTall", ThemeImages.BackgroundPortrait, true,
+                    () => ShapeFactory.Picture("backgroundTall", () => Scenery.Background(90f, true)));
             }
-            background.enabled = !portrait;
-            if (backgroundTall != null)
-                backgroundTall.enabled = portrait;
+            if (background.activeSelf == portrait)
+                background.SetActive(!portrait);
+            if (backgroundTall != null && backgroundTall.activeSelf != portrait)
+                backgroundTall.SetActive(portrait);
+        }
+
+        /// <summary>
+        /// 背景。自己放的圖如果牆和地板的交界不在敵人走出來的地方（theme.json 寫了交界在哪），
+        /// 就從交界切成牆和地板兩塊各自擺，讓交界對上。
+        /// </summary>
+        private GameObject NewBackground(string name, ThemeImage image, bool portrait, System.Func<Sprite> fallback)
+        {
+            var group = new GameObject(name);
+            group.transform.SetParent(root, false);
+            // 比畫面大一點，震動時才不會露出邊緣
+            group.transform.localScale = Vector3.one * 1.08f;
+
+            float line = portrait ? ThemeArt.Settings.horizonPortrait : ThemeArt.Settings.horizon;
+            BackgroundParts parts = BackgroundFit.Fit(line, portrait);
+            if (!parts.Split || !ThemeArt.Has(image))
+            {
+                ShapeFactory.NewRenderer("Picture", group.transform, ThemeArt.Get(image, fallback), BackgroundOrder);
+                return group;
+            }
+
+            SpriteRenderer wall = ShapeFactory.NewRenderer("Wall", group.transform, ThemeArt.Slice(image, 0f, line, 0f), BackgroundOrder);
+            wall.transform.localPosition = new Vector3(0f, parts.LineY, 0f);
+            wall.transform.localScale = new Vector3(1f, parts.WallScale, 1f);
+            SpriteRenderer floor = ShapeFactory.NewRenderer("Floor", group.transform, ThemeArt.Slice(image, line, 1f, 1f), BackgroundOrder);
+            floor.transform.localPosition = new Vector3(0f, parts.LineY, 0f);
+            floor.transform.localScale = new Vector3(1f, parts.FloorScale, 1f);
+            return group;
         }
 
         private void SyncEnemies(GameSession session, float dt)

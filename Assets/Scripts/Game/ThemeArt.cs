@@ -10,6 +10,36 @@ namespace CoverShooter.Game
     {
         private static readonly Dictionary<string, Sprite> Sprites = new Dictionary<string, Sprite>();
 
+        private static ThemeSettings settings;
+
+        /// <summary>主題資料夾裡的 theme.json；沒有這個檔就用預設值。</summary>
+        public static ThemeSettings Settings
+        {
+            get
+            {
+                if (settings == null)
+                {
+                    TextAsset file = Resources.Load<TextAsset>(ThemeImages.Folder + "/theme");
+                    settings = (file == null ? null : JsonUtility.FromJson<ThemeSettings>(file.text)) ?? new ThemeSettings();
+                }
+                return settings;
+            }
+        }
+
+        /// <summary>只取這張圖的一段橫條：from、to 是由上往下的比例，pivotY 是這一段自己的對位點。</summary>
+        public static Sprite Slice(ThemeImage image, float from, float to, float pivotY)
+        {
+            Texture2D texture = Load(image);
+            if (texture == null)
+                return null;
+            return Cached($"{image.Name}/{from:0.###}-{to:0.###}", () =>
+            {
+                int top = Mathf.RoundToInt(texture.height * (1f - from)), bottom = Mathf.RoundToInt(texture.height * (1f - to));
+                return Sprite.Create(texture, new Rect(0f, bottom, texture.width, top - bottom), new Vector2(0.5f, pivotY),
+                    texture.height / image.Height, 0, SpriteMeshType.FullRect, Vector4.zero);
+            });
+        }
+
         /// <summary>有沒有放這張 PNG。</summary>
         public static bool Has(ThemeImage image) => Load(image) != null;
 

@@ -245,6 +245,8 @@ dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters
 | `Assets/Resources/Characters` | 可以抽換的主角：圖片和關節位置 |
 | `Assets/Resources/Themes` | 可以抽換的場景、敵人、強化卡圖片 |
 | `docs/assets.md` | 所有可以換的圖：檔名、大小、對位，和給生成式 AI 的提示詞 |
+| `docs/asset-fixes.md` | 目前這批圖的檢查結果，和重做用的提示詞 |
+| `Tools/theme_check.py` | 檢查主題圖片的大小和亮度，量背景的牆地交界寫進 `theme.json` |
 | `Assets/Editor` | 網頁版的建置程式、角色圖片的匯入設定 |
 | `Tests/Core.Tests` | 規則測試與自動試玩 |
 | `Tools` | 造型預覽、字型縮減、GIF 轉格子圖 |
