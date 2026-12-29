@@ -142,18 +142,18 @@
 
 ## 換角色
 
-主角是 `Assets/Resources/Characters/` 底下的一個資料夾。動作（探頭瞄準、後座力、縮回、換彈）由程式負責，資料夾裡只要放圖，所以換一組圖就能換角色，不用改程式。
+主角是 `Assets/StreamingAssets/Characters/` 底下的一個資料夾。動作（探頭瞄準、後座力、縮回、換彈）由程式負責，資料夾裡只要放圖，所以換一組圖就能換角色，不用改程式。
 
-1. 在 `Assets/Resources/Characters/` 底下開一個新資料夾，例如 `mychar`。名稱只能用英數字、`-` 和 `_`。
+1. 在 `Assets/StreamingAssets/Characters/` 底下開一個新資料夾，例如 `mychar`。名稱只能用英數字、`-` 和 `_`。
 2. 把圖放進去，檔名照下面的表。最少只要一張 `peek.png` 或 `peek.gif`。
-3. 把 [`Assets/Resources/character.json`](Assets/Resources/character.json) 的 `use` 改成 `mychar`。
+3. 把 [`Assets/StreamingAssets/character.json`](Assets/StreamingAssets/character.json) 的 `use` 改成 `mychar`。
 
-存檔後會自動重新建置。想先看效果、不換掉現在的角色，可以跳過第 3 步，在網址後面加 `?character=mychar`。
+推上去後一兩分鐘就會上線，不用重新建置（見下面的「換圖不用重新建置」）。想先看效果、不換掉現在的角色，可以跳過第 3 步，在網址後面加 `?character=mychar`。
 
 有兩個現成的例子可以照著做：
 
-- [`Characters/bunny`](Assets/Resources/Characters/bunny)：預設角色，身體、手臂、槍、彈匣分開的 PNG，換彈由程式擺動作。
-- [`Characters/bunny-gif`](Assets/Resources/Characters/bunny-gif)：只有三個 GIF，沒有設定檔。線上可以在網址後面加 `?character=bunny-gif` 看。
+- [`Characters/bunny`](Assets/StreamingAssets/Characters/bunny)：預設角色，身體、手臂、槍、彈匣分開的 PNG，換彈由程式擺動作。
+- [`Characters/bunny-gif`](Assets/StreamingAssets/Characters/bunny-gif)：只有三個 GIF，沒有設定檔。線上可以在網址後面加 `?character=bunny-gif` 看。
 
 ### 檔名
 
@@ -189,7 +189,7 @@
 
 ### 微調：character.json
 
-不放 `character.json` 就全部用預設值。大小或位置不對時，才需要在角色資料夾裡加一個 `character.json`，只寫想改的欄位就好。完整的寫法可以看 [`bunny/character.json`](Assets/Resources/Characters/bunny/character.json)。
+不放 `character.json` 就全部用預設值。大小或位置不對時，才需要在角色資料夾裡加一個 `character.json`，只寫想改的欄位就好。完整的寫法可以看 [`bunny/character.json`](Assets/StreamingAssets/Characters/bunny/character.json)。
 
 長度單位是遊戲單位：整個畫面寬 16、高 9。位置的原點是身體圖片的對位點（預設是圖的底邊中央），x 往右、y 往上。角度是逆時針的度數。
 
@@ -211,6 +211,7 @@
 | `muzzleFlash`、`shell` | 火光和彈殼的圖，寫法和上面每張圖一樣。火光預設高 1.2、對位點在底邊中央；彈殼預設高 0.24 | |
 | `aimArm` | 探頭的身體圖**沒有畫**拿槍的手時設成 `true`，遊戲會用 `upper_arm` 和 `forearm` 從肩膀接到槍上，手就會跟著槍動 | false |
 | `aimShoulder` | `aimArm` 用的肩膀位置 | (0.3, 2.2) |
+| `restArm` | 縮回的身體圖**已經畫了**兩隻手時設成 `false`，遊戲就不再疊一隻會動的手，換彈時只有槍和彈匣在動 | true |
 
 沒有 `gun.png` 的角色，子彈還是從 `aimGrip` 加上 `muzzle` 的位置飛出去；槍畫在身體圖裡的話，把 `aimGrip` 調到槍口附近、`muzzle` 設成 0 就會對上。
 
@@ -219,21 +220,32 @@
 - [`PlayerView.cs`](Assets/Scripts/Game/PlayerView.cs)：什麼時候用哪張圖、瞄準、受擊閃紅，把下面兩個動作套到圖上。
 - [`FireMotion.cs`](Assets/Scripts/Core/FireMotion.cs)：射擊動作。每一發槍往後頂再彈回、整個人被壓一下、槍口閃火光、彈出彈殼；連射時槍口慢慢抬高、左右晃，停火後歸位。
 - [`ReloadMotion.cs`](Assets/Scripts/Core/ReloadMotion.cs)：沒有 `reload` 圖時的換彈動作，依序是槍傾斜、抽出舊彈匣丟掉、伸手到 `pouch` 拿新的、彈匣在手上轉一圈、裝上拍緊、槍擺正。
-- [`Tools/build_characters.py`](Tools/build_characters.py)：建置時把 GIF 拆成 Unity 讀得懂的格子圖。
+- [`Tools/build_characters.py`](Tools/build_characters.py)：部署時把 GIF 拆成遊戲讀得懂的格子圖。
 
 `bunny` 現在用的是自己準備的圖，原圖放在 [`art-source/bunny`](art-source/bunny)（不會包進遊戲）。程式畫的那一版主角還留在 [`Figures.cs`](Assets/Scripts/Art/Figures.cs) 的 `Player…`，`bunny-gif` 用的就是它；要把它輸出成六張 PNG，指定一個新的資料夾：
 
 ```bash
-dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters/drawn
+dotnet run --project Tools/ArtPreview -- --character Assets/StreamingAssets/Characters/drawn
 ```
 
 這個指令會蓋掉資料夾裡同名的圖，不要指到 `bunny`。
 
 ## 換場景和敵人的圖
 
-背景、掩體、敵人、Boss、敵人的子彈、強化卡也都可以用 PNG 換掉：照 [`docs/assets.md`](docs/assets.md) 的檔名和大小，把圖放進 [`Assets/Resources/Themes/casino`](Assets/Resources/Themes/casino) 就好，不用改程式。沒放的圖會用程式畫的代替，所以可以一張一張補。
+背景、掩體、敵人、Boss、敵人的子彈、強化卡也都可以用 PNG 換掉：照 [`docs/assets.md`](docs/assets.md) 的檔名和大小，把圖放進 [`Assets/StreamingAssets/Themes/casino`](Assets/StreamingAssets/Themes/casino) 就好，不用改程式。沒放的圖會用程式畫的代替，所以可以一張一張補。
 
 `docs/assets.md` 後半有可以直接貼給生成式 AI 的說明和每張圖的提示詞。檔名清單寫在 [`ThemeImages.cs`](Assets/Scripts/Core/ThemeImages.cs)，檔名打錯測試會擋下來。
+
+## 換圖不用重新建置
+
+主角和主題的圖片、`character.json`、`theme.json` 都放在 `Assets/StreamingAssets`。這個資料夾不會打包進遊戲，而是原樣放在網站上，遊戲開場時才下載（開場會先看到一條金色的進度條）。
+
+所以推上 `main` 的內容如果**只動到這個資料夾**（或是說明文件），自動建置會跳過 Unity，直接拿上一次建好的遊戲，換上新的圖片就部署，大約一兩分鐘上線。動到程式、`balance.json`、字型或專案設定時，才會跑完整的建置（約 13 到 15 分鐘）。
+
+- 圖片放在 `Assets/Resources` 不會被讀到，測試會擋下來。
+- 部署時 [`Tools/build_art.py`](Tools/build_art.py) 會把 GIF 轉成格子圖，並產生檔案清單 `art.json`。瀏覽器沒辦法列出資料夾，遊戲靠這份清單知道有哪些圖；清單裡的版本代號會接在圖片網址後面，所以換圖後重新整理就會看到新圖。
+- 檔名只能用英文、數字、`-` 和 `_`。
+- 在自己電腦的 Unity 編輯器裡，遊戲直接讀這個資料夾，不需要清單；要看 GIF 角色的話先跑一次 `python3 Tools/build_characters.py`。
 
 ## 專案結構
 
@@ -242,12 +254,13 @@ dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters
 | `Assets/Scripts/Core` | 遊戲規則，不依賴 Unity，可以用 `dotnet test` 測試 |
 | `Assets/Scripts/Art` | 用程式畫的造型和合成的音效，不依賴 Unity |
 | `Assets/Scripts/Game` | Unity 的畫面、輸入、介面、特效、聲音 |
-| `Assets/Resources/Characters` | 可以抽換的主角：圖片和關節位置 |
-| `Assets/Resources/Themes` | 可以抽換的場景、敵人、強化卡圖片 |
+| `Assets/StreamingAssets/Characters` | 可以抽換的主角：圖片和關節位置（開場才下載，換圖不用重新建置） |
+| `Assets/StreamingAssets/Themes` | 可以抽換的場景、敵人、強化卡圖片 |
 | `docs/assets.md` | 所有可以換的圖：檔名、大小、對位，和給生成式 AI 的提示詞 |
 | `docs/asset-fixes.md` | 目前這批圖的檢查結果，和重做用的提示詞 |
 | `Tools/theme_check.py` | 檢查主題圖片的大小和亮度，量背景的牆地交界寫進 `theme.json` |
-| `Assets/Editor` | 網頁版的建置程式、角色圖片的匯入設定 |
+| `Tools/build_art.py` | 部署時把圖片放到遊戲旁邊，並產生檔案清單 |
+| `Assets/Editor` | 網頁版的建置程式 |
 | `Tests/Core.Tests` | 規則測試與自動試玩 |
 | `Tools` | 造型預覽、字型縮減、GIF 轉格子圖 |
 | `art-source` | 角色圖的原始檔，只是備份，不會包進遊戲 |

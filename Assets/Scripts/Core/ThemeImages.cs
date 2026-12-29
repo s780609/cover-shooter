@@ -18,7 +18,7 @@ namespace CoverShooter.Core
     }
 
     /// <summary>
-    /// 主角以外可以抽換的圖。PNG 放在 Assets/Resources/Themes/casino，檔名是 Name 加上 .png；
+    /// 主角以外可以抽換的圖。PNG 放在 Assets/StreamingAssets/Themes/casino，檔名是 Name 加上 .png；
     /// 沒放的就用程式畫的圖。每張圖該畫什麼、多大，寫在 docs/assets.md。
     /// </summary>
     public static class ThemeImages

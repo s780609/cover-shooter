@@ -1,6 +1,6 @@
 # 素材修正說明（第一版素材的檢查結果）
 
-檢查的是 `Assets/Resources/Themes/casino/` 的 26 張圖。**檔名、大小、去背全部正確**，遊戲都讀得到，不用改尺寸。要改的是下面三件事，照重要程度排：
+檢查的是 `Assets/StreamingAssets/Themes/casino/` 的 26 張圖。**檔名、大小、去背全部正確**，遊戲都讀得到，不用改尺寸。要改的是下面三件事，照重要程度排：
 
 1. **太暗**：幾乎每張圖的身體都是純黑、輪廓光又細又暗，放在同樣很暗的賭場裡看不清楚。敵人的子彈最嚴重，那是玩家最需要看到的東西。
 2. **位置對不上**：Boss 的轉輪窗口、發牌機器人出牌的手。
@@ -149,7 +149,7 @@ The image will be shown small, on a very dark wine-black floor (#1E080C). It mus
 
 敵人是從牆和地板的交界走出來的。你的 `background.png` 交界在由上往下 63%（遊戲要的是 27%），`background_portrait.png` 在 33%（要的是 25%）。
 
-遊戲現在會自己處理：從交界把圖切成牆和地板兩塊，牆太高就裁掉上面、地板拉長到畫面底。交界的位置寫在 `Assets/Resources/Themes/casino/theme.json`：
+遊戲現在會自己處理：從交界把圖切成牆和地板兩塊，牆太高就裁掉上面、地板拉長到畫面底。交界的位置寫在 `Assets/StreamingAssets/Themes/casino/theme.json`：
 
 ```json
 {

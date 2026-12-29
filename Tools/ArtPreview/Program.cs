@@ -11,7 +11,7 @@ namespace CoverShooter.Tools
     /// <summary>
     /// 把 Figures 裡的每個造型輸出成透明背景 PNG。用法：dotnet run --project Tools/ArtPreview -- 輸出資料夾
     /// 加上 --character 改成輸出主角的六張圖，檔名就是遊戲會讀的名稱：
-    /// dotnet run --project Tools/ArtPreview -- --character Assets/Resources/Characters/bunny
+    /// dotnet run --project Tools/ArtPreview -- --character Assets/StreamingAssets/Characters/bunny
     /// </summary>
     internal static class Program
     {

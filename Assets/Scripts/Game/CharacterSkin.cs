@@ -23,12 +23,12 @@ namespace CoverShooter.Game
     }
 
     /// <summary>
-    /// 一個角色：Assets/Resources/Characters/名稱/ 裡的圖片，和可有可無的 character.json。
+    /// 一個角色：Assets/StreamingAssets/Characters/名稱/ 裡的圖片，和可有可無的 character.json。
     /// 動作在 PlayerView 和 ReloadMotion，這裡只管長相和關節位置。
     /// </summary>
     public sealed class CharacterSkin
     {
-        public const string Default = "bunny";
+        public const string Default = ArtPaths.DefaultCharacter;
 
         public readonly CharacterRig Rig;
         /// <summary>peek 一定有；沒有 duck 圖時 Duck 就是 Peek；Reload 沒有就是 null。</summary>
@@ -69,30 +69,30 @@ namespace CoverShooter.Game
         /// <summary>找不到這個角色就改用預設角色。</summary>
         public static CharacterSkin Load(string name)
         {
-            if (name != Default && Resources.Load<Texture2D>(Path(name, "peek")) == null && Resources.Load<TextAsset>(Sheet(name, "peek")) == null)
+            if (name != Default && ArtFiles.Texture(Path(name, "peek")) == null && ArtFiles.Text(Sheet(name, "peek")) == null)
             {
                 // 這行只會出現在瀏覽器的主控台，用英文才不必把字加進遊戲字型
                 Debug.LogWarning("Character '" + name + "' not found, using " + Default);
                 name = Default;
             }
-            TextAsset json = Resources.Load<TextAsset>(Path(name, "character"));
+            string json = ArtFiles.Text(Path(name, "character"));
             var rig = new CharacterRig();
             if (json != null)
-                JsonUtility.FromJsonOverwrite(json.text, rig);
+                JsonUtility.FromJsonOverwrite(json, rig);
             return new CharacterSkin(name, rig);
         }
 
         private static string Path(string name, string file) => "Characters/" + name + "/" + file;
 
-        /// <summary>GIF 在建置時轉成的格子圖和說明。</summary>
+        /// <summary>GIF 在部署時轉成的格子圖和說明。</summary>
         private static string Sheet(string name, string file) => "Generated/Characters/" + name + "/" + file;
 
         private float SourceHeight(string file)
         {
-            TextAsset info = Resources.Load<TextAsset>(Sheet(name, file));
+            string info = ArtFiles.Text(Sheet(name, file));
             if (info != null)
-                return Mathf.Max(1, JsonUtility.FromJson<SheetInfo>(info.text).sourceHeight);
-            Texture2D texture = Resources.Load<Texture2D>(Path(name, file));
+                return Mathf.Max(1, JsonUtility.FromJson<SheetInfo>(info).sourceHeight);
+            Texture2D texture = ArtFiles.Texture(Path(name, file));
             // 用程式畫的備用圖時，比例在 Drawn 裡另外算
             return texture != null ? texture.height : 128f * Height;
         }
@@ -103,10 +103,10 @@ namespace CoverShooter.Game
 
         private Clip Body(string file, PartRig rig, Func<Drawing> builtIn)
         {
-            TextAsset json = Resources.Load<TextAsset>(Sheet(name, file));
-            Texture2D sheet = json == null ? null : Resources.Load<Texture2D>(Sheet(name, file));
+            string json = ArtFiles.Text(Sheet(name, file));
+            Texture2D sheet = json == null ? null : ArtFiles.Texture(Sheet(name, file));
             if (sheet != null)
-                return Animated(sheet, JsonUtility.FromJson<SheetInfo>(json.text), rig);
+                return Animated(sheet, JsonUtility.FromJson<SheetInfo>(json), rig);
 
             Sprite still = Part(file, rig, builtIn);
             return still == null ? null : new Clip(new[] { still }, new[] { 1f });
@@ -134,7 +134,7 @@ namespace CoverShooter.Game
 
         private Sprite Part(string file, PartRig rig, Func<Drawing> builtIn)
         {
-            Texture2D texture = Resources.Load<Texture2D>(Path(name, file));
+            Texture2D texture = ArtFiles.Texture(Path(name, file));
             if (texture == null)
                 return builtIn == null ? null : ShapeFactory.Figure("player/" + file, builtIn, 128f);
             return Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height),

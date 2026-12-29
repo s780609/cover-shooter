@@ -2,10 +2,12 @@
 
 遊戲裡所有可以用 PNG 換掉的圖。主題是「失控的霓虹賭場」：黑、酒紅、金為主，冷青色只用在敵人的攻擊，用剪影加輪廓光表現。
 
-- **主角**的圖放在 `Assets/Resources/Characters/bunny/`，遊戲現在就會讀。
-- **主角以外**的圖放在 `Assets/Resources/Themes/casino/`。
+- **主角**的圖放在 `Assets/StreamingAssets/Characters/bunny/`，遊戲現在就會讀。
+- **主角以外**的圖放在 `Assets/StreamingAssets/Themes/casino/`。
 
 缺哪一張，遊戲就用程式畫的圖代替，所以可以一張一張慢慢補。
+
+這兩個資料夾裡的圖不會打包進遊戲，開場時才下載。只換圖的時候不用重新建置，推上去一兩分鐘就上線。
 
 ## 共通規則
 

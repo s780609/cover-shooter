@@ -1,0 +1,28 @@
+{
+  "scale": 0.95,
+
+  "peek":     { "height": 3.55, "pivotX": 0.5, "pivotY": 0.38 },
+  "duck":     { "height": 2.00, "pivotX": 0.5, "pivotY": 0.674 },
+  "upperArm": { "height": 0.80, "pivotX": 0.5, "pivotY": 0.75 },
+  "forearm":  { "height": 0.82, "pivotX": 0.5, "pivotY": 0.76 },
+  "gun":      { "height": 1.15, "pivotX": 0.5, "pivotY": 0.29 },
+  "magazine": { "height": 0.38, "pivotX": 0.5, "pivotY": 0.50 },
+  "muzzleFlash": { "height": 0.70, "pivotX": 0.5, "pivotY": 0.0 },
+
+  "aimGrip": { "x": 0.38, "y": 1.26 },
+
+  "restGrip": { "x": 0.46, "y": -0.62 },
+  "restGunAngle": -18,
+  "reloadGunAngle": -48,
+  "restArm": false,
+  "shoulder": { "x": 0.38, "y": -0.16 },
+  "upperArmLength": 0.4,
+  "forearmLength": 0.42,
+  "pouch": { "x": 0.30, "y": -0.80 },
+  "groundY": -1.25,
+
+  "muzzle": { "x": 0, "y": 0.78 },
+  "magazineWell": { "x": 0.13, "y": 0.08 },
+  "supportHand": { "x": 0.02, "y": 0.24 },
+  "ejectPort": { "x": 0.07, "y": 0.26 }
+}

@@ -12,7 +12,7 @@ namespace CoverShooter.Core
         public float y;
     }
 
-    /// <summary>Assets/Resources/character.json：現在用哪個角色（Characters 底下的資料夾名稱）。</summary>
+    /// <summary>Assets/StreamingAssets/character.json：現在用哪個角色（Characters 底下的資料夾名稱）。</summary>
     [Serializable]
     public class CharacterChoice
     {
@@ -98,6 +98,8 @@ namespace CoverShooter.Core
 
         /// <summary>探頭的身體圖沒有畫拿槍的手時設成 true，遊戲會用 upper_arm 和 forearm 接到槍上。</summary>
         public bool aimArm;
+        /// <summary>縮回的身體圖已經畫了兩隻手時設成 false，遊戲就不再疊一隻會動的手；換彈時只有槍和彈匣在動。</summary>
+        public bool restArm = true;
         /// <summary>探頭時拿槍那隻手的肩膀位置。</summary>
         public Point2 aimShoulder = new Point2 { x = 0.3f, y = 2.2f };
     }
