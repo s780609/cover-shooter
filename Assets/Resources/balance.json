@@ -1,1 +1,13 @@
-{}
+{
+  "weapon": {
+    "damage": 10,
+    "fireRate": 8,
+    "magazineSize": 24,
+    "reloadSeconds": 1.2,
+    "pierce": 0
+  },
+  "defender": {
+    "maxHealth": 100,
+    "maxCover": 200
+  }
+}
