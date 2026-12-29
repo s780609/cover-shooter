@@ -4,8 +4,6 @@
 
 **<https://s780609.github.io/cover-shooter/>**
 
-（要先完成下面的「第一次設定」，網址才會有內容。）
-
 工地機械失控了。你是工地保全，躲在護欄後面撐過五波，最後打倒失控巨械。
 
 ## 操作
@@ -26,7 +24,7 @@
 
 ## 第一次設定
 
-每項只要做一次，都直接在 GitHub 網頁上填，不要把帳號密碼寫進檔案。
+已經設定完成；換 repo 或授權失效時才需要重做。每一項都直接在 GitHub 網頁上填，不要把帳號密碼寫進檔案。
 
 1. **取得 Unity 授權檔**：安裝 Unity Hub，登入後到 Preferences > Licenses > Add 選免費的 Personal。Windows 的授權檔在 `C:\ProgramData\Unity\Unity_lic.ulf`。
 2. **新增三個 Secrets**：[Settings > Secrets and variables > Actions](https://github.com/s780609/cover-shooter/settings/secrets/actions)

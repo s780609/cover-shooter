@@ -77,6 +77,11 @@
       document.documentElement.addEventListener("mouseleave", lost);
     }
 
+    // Unity 6000.7.1 的觸控事件和 JSPI 不相容，在 Chrome 上每碰一下就丟一次錯誤，也擋不住瀏覽器補送的模擬滑鼠點擊。
+    // 拿掉 JSPI，Unity 就會改用給舊瀏覽器的一般呼叫。只有 WebGPU 需要 JSPI，這裡用的是 WebGL。
+    delete WebAssembly.promising;
+    delete WebAssembly.Suspending;
+
     const script = document.createElement("script");
     script.src = "Build/{{{ LOADER_FILENAME }}}";
     script.onerror = () => fail("無法下載遊戲檔案，請重新整理。");
