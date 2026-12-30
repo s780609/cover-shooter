@@ -92,6 +92,8 @@ namespace CoverShooter.Core
         public float reloadGunAngle = -56f;
         /// <summary>縮回時，會動的那隻手的肩膀位置。</summary>
         public Point2 shoulder = new Point2 { x = 0.02f, y = 1.29f };
+        /// <summary>縮回時手肘往哪一側彎：false 往畫面左邊，true 往右邊。</summary>
+        public bool elbowOut;
         public float upperArmLength = 0.4f;
         public float forearmLength = 0.42f;
         /// <summary>新彈匣從哪裡拿出來。</summary>

@@ -15,18 +15,19 @@
   "waistY": 0.9,
   "bend": 9,
 
-  "restGrip": { "x": 0.38, "y": -0.48 },
-  "restGunAngle": 8,
-  "reloadGunAngle": -28,
+  "restGrip": { "x": -0.17, "y": -0.5 },
+  "restGunAngle": 35,
+  "reloadGunAngle": -40,
+  "elbowOut": true,
   "restArm": true,
   "shoulder": { "x": 0.15, "y": 0.0 },
   "upperArmLength": 0.4,
   "forearmLength": 0.48,
-  "pouch": { "x": 0.28, "y": -0.68 },
+  "pouch": { "x": 0.3, "y": -0.62 },
   "groundY": -1.25,
 
   "muzzle": { "x": 0.01, "y": 0.78 },
   "magazineWell": { "x": 0.13, "y": 0.248 },
-  "supportHand": { "x": 0.0, "y": 0.02 },
+  "supportHand": { "x": 0.385, "y": -0.27 },
   "ejectPort": { "x": 0.1, "y": 0.45 }
 }

@@ -133,7 +133,7 @@ namespace CoverShooter.Core
 
         private static void SolveArm(CharacterRig rig, float targetX, float targetY, ref ReloadPose pose)
         {
-            ArmPose arm = Arm.Solve(rig.shoulder.x, rig.shoulder.y, rig.upperArmLength, rig.forearmLength, targetX, targetY);
+            ArmPose arm = Arm.Solve(rig.shoulder.x, rig.shoulder.y, rig.upperArmLength, rig.forearmLength, targetX, targetY, rig.elbowOut);
             pose.ElbowX = arm.ElbowX;
             pose.ElbowY = arm.ElbowY;
             pose.HandX = arm.HandX;

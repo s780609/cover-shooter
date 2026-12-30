@@ -41,5 +41,16 @@ namespace CoverShooter.Tests
             ArmPose right = Arm.Solve(0f, 0f, 0.4f, 0.42f, 0.82f, 0f);
             Assert.That(right.ForearmAngle, Is.EqualTo(90f).Within(3f));
         }
+
+        [Test]
+        public void OtherWay_BendsTheElbowToTheOppositeSide_AndStillReaches()
+        {
+            ArmPose normal = Arm.Solve(0f, 0f, 0.4f, 0.5f, 0.1f, -0.5f), other = Arm.Solve(0f, 0f, 0.4f, 0.5f, 0.1f, -0.5f, true);
+
+            Assert.That(normal.ElbowX, Is.LessThan(0f));
+            Assert.That(other.ElbowX, Is.GreaterThan(0.1f));
+            Assert.That(other.HandX, Is.EqualTo(0.1f).Within(1e-4f));
+            Assert.That(other.HandY, Is.EqualTo(-0.5f).Within(1e-4f));
+        }
     }
 }

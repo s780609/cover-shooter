@@ -11,8 +11,8 @@ namespace CoverShooter.Core
 
     public static class Arm
     {
-        /// <summary>從肩膀伸到目標：手肘固定往同一側彎，目標太遠就伸直。</summary>
-        public static ArmPose Solve(float shoulderX, float shoulderY, float upper, float fore, float targetX, float targetY)
+        /// <summary>從肩膀伸到目標：手肘固定往同一側彎（otherWay 換另一側），目標太遠就伸直。</summary>
+        public static ArmPose Solve(float shoulderX, float shoulderY, float upper, float fore, float targetX, float targetY, bool otherWay = false)
         {
             float dx = targetX - shoulderX, dy = targetY - shoulderY;
             float distance = (float)Math.Sqrt(dx * dx + dy * dy);
@@ -28,6 +28,8 @@ namespace CoverShooter.Core
 
             float along = (upper * upper - fore * fore + reach * reach) / (2f * reach);
             float side = (float)Math.Sqrt(Math.Max(0f, upper * upper - along * along));
+            if (otherWay)
+                side = -side;
             var pose = new ArmPose
             {
                 ElbowX = shoulderX + dx * along + dy * side,
