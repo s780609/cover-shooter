@@ -1,11 +1,10 @@
 """
-戰國初期 魏武卒 重裝步兵 —— 寫實版: 程序化建模 + 骨架 + 蒙皮
-執行:  blender -b -P build_wei_wuzu.py      或      python build_wei_wuzu.py (pip 的 bpy)
-需要同資料夾的 dims.py 與 organic/*.npz (由 build_organic.py 雕出的臉、手、靴等有機部位)。
-輸出: wei_wuzu.blend (含程序化材質) / wei_wuzu.glb (純色材質 + 頂點色)
+戰國步卒共用核心: 骨架、幾何工具、材質、頭與手、姿勢與動作、程序化材質、貼圖烘焙與匯出。
+各兵種的腳本 (build_wei_wuzu.py 魏武卒 / build_ji_bing.py 戟兵 ...) 以 from soldier_core import * 取用,
+只負責堆出自己的衣甲和武器。所有兵種用同一副 36 根骨頭的骨架, 所以臉 (heads/) 和動作可以互換。
 
 座標: Z 向上, 角色面向 -Y, 角色左手邊 = +X, 單位公尺。Rest pose = T-pose。
-硬質部位 (甲、盔、武器) 以 bone parent 綁在骨頭上; 皮膚、布料、靴子用 Armature 蒙皮, 關節處連續彎曲。
+硬質部位 (甲、盔、武器) 以 bone parent 綁在骨頭上; 皮膚、布料、鞋靴用 Armature 蒙皮, 關節處連續彎曲。
 """
 import bpy, bmesh, math, random, bisect, os, sys
 from math import sin, cos, pi, radians
@@ -102,8 +101,8 @@ def fk(pose):
     out = {}
     for name, (h, t, par) in BONES.items():
         Lm = T(h) @ pose.get(name, I3).to_4x4() @ T(-h)
-        if name == 'hips' and 'hips_loc' in pose:
-            Lm = T(pose['hips_loc']) @ Lm
+        if name + '_loc' in pose:
+            Lm = T(pose[name + '_loc']) @ Lm
         out[name] = (out[par] @ Lm) if par else Lm
     return out
 
@@ -134,6 +133,9 @@ def p_world(pose, name, Q):
     pose[name] = Rp.inverted() @ Q @ Rp @ pose.get(name, I3)
 
 
+PAULDRON_SPLAY = 0.0
+
+
 def arm_pose(pose, s, upper_dir, fore_dir, grip_dir, roll=0.0):
     """用世界方向擺手臂: 上臂方向、前臂方向、武器前端方向"""
     sfx = '.L' if s > 0 else '.R'
@@ -143,6 +145,8 @@ def arm_pose(pose, s, upper_dir, fore_dir, grip_dir, roll=0.0):
         hv = Vector((u.x, u.y, 0.0))
         hv = hv.normalized() if hv.length > 0.3 else Vector((s, 0, 0))
         p_world(pose, 'pauldron' + sfx, u.rotation_difference(u.lerp(hv, 0.5).normalized()).to_matrix())
+    elif u.z < -0.5 and PAULDRON_SPLAY:          # 手臂垂下時披膊略往外張 (搭在肩上而不是貼著手臂)
+        p_world(pose, 'pauldron' + sfx, u.rotation_difference(u.lerp(Vector((s, 0, 0)), PAULDRON_SPLAY).normalized()).to_matrix())
     p_orient(pose, 'forearm' + sfx, (s, 0, 0), fore_dir, (0, -1, 0), grip_dir)
     p_point(pose, 'hand' + sfx, (0, -1, 0), grip_dir)
     if roll:
@@ -155,19 +159,6 @@ def base_stance(spread=6.0, toe=10.0):
     p['foot.L'] = Ry(spread) @ Rz(toe); p['foot.R'] = Ry(-spread) @ Rz(-toe)
     return p
 
-
-def pose_ready():
-    """三視圖的站姿: 左手持戈拄地, 右手提弩"""
-    p = base_stance()
-    arm_pose(p, 1, (0.26, 0.12, -1.0), (0.42, -0.85, 0.22), (0, 0, 1))
-    b = fk(p)['prop.L'].to_3x3() @ Vector((0, 0, 1))
-    p_world(p, 'prop.L', Rz(-math.degrees(math.atan2(b.y, b.x))))       # 援(刃)朝角色左側
-    arm_pose(p, -1, (-0.36, -0.03, -1.0), (-0.24, -0.20, -1.0), (-0.30, -0.80, -0.52))
-    return p
-
-
-READY = pose_ready()
-GE_BUTT = (fk(READY)['hand.L'] @ G_L).z        # 握點離地高度 -> 握點以下的柄長, 讓鐏剛好拄地
 
 # ----------------------------------------------------------------------------
 # 材質 (先建純色版; 存 .blend 前再升級成程序化節點)
@@ -521,7 +512,8 @@ def prof_surface(profile, n, off=0.0, M=None):
 OUTLINE = [(-1, -0.72), (-0.78, -1), (0.78, -1), (1, -0.72), (1, 0.80), (0.84, 1), (-0.84, 1), (-1, 0.80)]
 
 
-def lamellar(p, S, u0, u1, nu, v0, v1, nv, inside, th=0.0034, wf=0.585, hf=0.62, cords=True, mats=LACQ):
+def lamellar(p, S, u0, u1, nu, v0, v1, nv, inside, th=0.0034, wf=0.585, hf=0.62, cords=True, mats=LACQ,
+             deco=None, stud_mat='bronze', stud_r=0.0040, lace_mat='cord'):
     """在曲面 S(u,v) 上鋪甲片: 削角矩形、左右與上下互相壓疊、每片兩道編繩。v 增加的方向為「下」。"""
     bm = p.bm
     du, dv = (u1 - u0) / nu, (v1 - v0) / nv
@@ -566,6 +558,21 @@ def lamellar(p, S, u0, u1, nu, v0, v1, nv, inside, th=0.0034, wf=0.585, hf=0.62,
                     fs = [bm.faces.new((q[0], q[1], r0)), bm.faces.new((q[1], q[2], r1, r0)),
                           bm.faces.new((q[2], q[3], r1)), bm.faces.new((q[3], q[0], r0, r1))]
                     _finish(p, fs, 'cord', True)
+            if deco == 'rivets':                                                         # 皮甲片四角的鉚釘
+                for a, b in ((-0.45, -0.33), (0.70, -0.33), (-0.45, 0.70), (0.70, 0.70)):
+                    stud(p, c + eu * (a * w) + ev * (b * h) + nrm * (lift(a, b) + th - 0.0004), nrm, eu, stud_r, stud_mat)
+            elif deco == 'lace':                                                         # 甲裙片上緣的橫向縫綴
+                for a in (-0.34, 0.40):
+                    cc = c + eu * (a * w) + ev * (-0.30 * h)
+                    hl, hw = 0.23 * w, 0.0030
+                    e0, e1 = cc - eu * hl, cc + eu * hl
+                    z0, z1 = lift(a - 0.2, -0.3) + th + 0.0004, lift(a + 0.2, -0.3) + th + 0.0004
+                    q = [bm.verts.new(e0 - ev * hw + nrm * z0), bm.verts.new(e0 + ev * hw + nrm * z0),
+                         bm.verts.new(e1 + ev * hw + nrm * z1), bm.verts.new(e1 - ev * hw + nrm * z1)]
+                    r0 = bm.verts.new(e0 + eu * (0.2 * hl) + nrm * (z0 + 0.0017))
+                    r1 = bm.verts.new(e1 - eu * (0.2 * hl) + nrm * (z1 + 0.0017))
+                    _finish(p, [bm.faces.new((q[0], q[1], r0)), bm.faces.new((q[1], q[2], r1, r0)),
+                                bm.faces.new((q[2], q[3], r1)), bm.faces.new((q[3], q[0], r0, r1))], lace_mat, True)
 
 
 def rivets(p, pts, r, mat_name, M=None):
@@ -573,7 +580,20 @@ def rivets(p, pts, r, mat_name, M=None):
         sphere(p, q, r, mat_name, seg=8, rings=4, M=M)
 
 
-def add_mesh(p, d, mat_name, mats=None, fmask=None, mirror=False, weights=None, col=True, fuv=None):
+def stud(p, c, n, t, r, mat_name, seg=6):
+    """低面數的鉚釘頭: c = 底面中心, n = 法線, t = 切線"""
+    bm = p.bm
+    n, t = Vector(n).normalized(), Vector(t).normalized()
+    b = n.cross(t).normalized()
+    r0 = [bm.verts.new(c + (t * cos(2 * pi * k / seg) + b * sin(2 * pi * k / seg)) * r) for k in range(seg)]
+    r1 = [bm.verts.new(c + (t * cos(2 * pi * k / seg) + b * sin(2 * pi * k / seg)) * (r * 0.66) + n * (r * 0.55)) for k in range(seg)]
+    top = bm.verts.new(c + n * (r * 0.82))
+    fs = [bm.faces.new((r0[k], r0[(k + 1) % seg], r1[(k + 1) % seg], r1[k])) for k in range(seg)]
+    fs += [bm.faces.new((r1[k], r1[(k + 1) % seg], top)) for k in range(seg)]
+    _finish(p, fs, mat_name, True)
+
+
+def add_mesh(p, d, mat_name, mats=None, fmask=None, mirror=False, weights=None, col=True, fuv=None, tint=(0.84, 0.76, 0.70)):
     """把 npz 網格 (v, f, 可選 col/mat) 加進部件。mirror: 鏡射到右側。weights: {骨頭: 每頂點權重}"""
     bm = p.bm
     V, Fc = d['v'], d['f']
@@ -592,7 +612,7 @@ def add_mesh(p, d, mat_name, mats=None, fmask=None, mirror=False, weights=None, 
                 x, y, z = V[vi]
                 bv = bm.verts.new((-x if mirror else x, y, z))
                 if C is not None:
-                    bv[p.cl] = (C[vi][0] * 0.84, C[vi][1] * 0.76, C[vi][2] * 0.70, 1.0)
+                    bv[p.cl] = (C[vi][0] * tint[0], C[vi][1] * tint[1], C[vi][2] * tint[2], 1.0)
                 if fuv is not None:
                     bv[p.fl] = fuv[vi]
                 if weights:
@@ -685,20 +705,7 @@ def torso_nrm(a, z):
     return n.normalized() if n.length > 1e-12 else Vector((cos(a), sin(a), 0))
 
 
-P = part('Torso_Chest', 'chest')
 
-
-def S_shoulder(u, v):                                              # 深衣: 肩與上胸的麻布
-    q = S_TORSO(u, v * 4.5)
-    k = 1 + (0.012 * folds(2 * pi * u, q.z * 3, 7, 0.4) + 0.006 * folds(2 * pi * u, q.z * 5, 17, 2.1)) * sstep(0.05, 0.55, v)
-    return Vector((q.x * k, q.y * k, q.z))
-
-
-sheet(P, S_shoulder, 144, 20, 'cloth', closed_u=True)
-loft(P, rings_of(TORSO, 4, 6, 0.003), 'lacing', seg=40, n=NT)
-lamellar(P, S_TORSO, 0, 1, 22, 4, 6, 2, axis_z)                    # 胸甲 (上緣平直)
-loop = [torso_at(k / 72, 1.357, 0.0125) for k in range(72)]
-bound_strap(P, loop, [Vector((q.x, q.y, 0)).normalized() for q in loop], 0.018, 0.007, closed=True)   # 甲上緣包邊
 def strap_pt(x0, z, front, off=0.0):
     rx, ry, cy = lerp_tab(TORSO, z)
     k = min(0.999, abs(x0) / (rx + off))
@@ -715,184 +722,94 @@ def front_nrm(x, z, off):
     return -n if n.y > 0 else n
 
 
-# 交領右衽: 領緣貼著頸子繞到前面, 斜斜往下在胸口交疊成 V 字 (左襟壓右襟); 軟布捲邊、不車線, 內層露出一線中衣
-for s, off, mt, dz, rb, xe in ((-1, 0.0015, 'linen', 0.011, 0.016, 0.016), (1, 0.0045, 'linen', 0.011, 0.016, 0.016),
-                               (-1, 0.0050, 'cloth', 0.0, 0.0215, 0.056), (1, 0.0115, 'cloth', 0.0, 0.0215, 0.056)):
-    pts, nrms, rad = [], [], []
-    a1 = radians(-42)                                                # 頸後 (90 度) 繞到側前方, 寬領貼著頸子立起來
-    for k in range(17):
-        t = k / 16
-        a = radians(90) + (a1 - radians(90)) * t
-        z = 1.512 + dz - 0.016 * t
-        aa = a if s > 0 else pi - a
-        q = torso_ang(aa, z, off - 0.011 + 0.004 * t)
-        nr = (torso_nrm(aa, z) + Vector((0, 0, 0.45 - 0.25 * t))).normalized()       # 領子上緣略往外翻
-        pts.append(q)
-        nrms.append(nr)
-    x1, z1 = pts[-1].x, pts[-1].z
-    for k in range(1, 25):                                           # 斜向胸口, 越過中線收進胸甲上緣
-        t = k / 24
-        x = x1 + (-s * xe - x1) * t
-        z = z1 + (1.340 + dz * 2.2 - z1) * t ** 0.9
-        o2 = off * (1 - 0.6 * sstep(0.8, 1.0, t))
-        pts.append(strap_pt(x, z, True, o2))
-        nrms.append(front_nrm(x, z, o2))
-    for k in range(len(pts)):
-        t = k / (len(pts) - 1)
-        rad.append((0.0048 * (1 + 0.15 * sin(t * 41 + s)), rb * (1 + 0.07 * sin(t * 31 + s) + 0.04 * sin(t * 57 + 2.0 * s))))
-    tube(P, pts, rad, mt, seg=14, normals=nrms)
-q0 = strap_pt(0.004, 1.392, True, 0.017)                                                 # 領口的繫帶
-for dx, ln in ((-0.008, 0.046), (0.006, 0.034)):
-    tube(P, [q0 + Vector((dx * t, -0.003 * sin(t * pi) - 0.008 * t, -ln * t)) for t in (0, 0.3, 0.65, 1.0)], 0.0022, 'linen', seg=6)
-sphere(P, q0, 0.0050, 'linen', seg=8, rings=5)
+def shoulder_cloth(P, mat_name='cloth'):
+    """衣袍的肩與上胸 (胸甲上緣以上)"""
+    def S_shoulder(u, v):
+        q = S_TORSO(u, v * 4.5)
+        k = 1 + (0.012 * folds(2 * pi * u, q.z * 3, 7, 0.4) + 0.006 * folds(2 * pi * u, q.z * 5, 17, 2.1)) * sstep(0.05, 0.55, v)
+        return Vector((q.x * k, q.y * k, q.z))
+    sheet(P, S_shoulder, 144, 20, mat_name, closed_u=True)
 
 
-for s in (1, -1):                                                  # 肩帶: 前後身甲以皮帶和銅扣相連
-    x0 = s * 0.108
-    zs = [1.322, 1.36, 1.40, 1.43, 1.447]
-    pts = [strap_pt(x0, z, True, 0.019 if z < 1.37 else 0.006) for z in zs] + [Vector((x0, 0.011, 1.460))] \
-        + [strap_pt(x0, z, False, 0.019 if z < 1.37 else 0.006) for z in reversed(zs)]
-    nrms = [(q - Vector((x0 * 0.4, 0.008, 1.36))).normalized() for q in pts]
-    bound_strap(P, pts, nrms, 0.028, 0.005, 'leather')
-    q, n = pts[2].lerp(pts[1], 0.4), nrms[2]
-    box(P, (0, 0, 0), (0.038, 0.030, 0.008), 'bronze', M=frame(q + n * 0.005, n))
-    box(P, (0, 0, 0), (0.022, 0.014, 0.010), 'leather_dark', M=frame(q + n * 0.005, n))
+def collar(P, inner='linen', outer='cloth', slim=1.0):
+    for s, off, mt, dz, rb, xe in ((-1, 0.0015, inner, 0.011, 0.016, 0.016), (1, 0.0045, inner, 0.011, 0.016, 0.016),
+                                   (-1, 0.0050, outer, 0.0, 0.0215, 0.056), (1, 0.0115, outer, 0.0, 0.0215, 0.056)):
+        pts, nrms, rad = [], [], []
+        a1 = radians(-42)                                                # 頸後 (90 度) 繞到側前方, 寬領貼著頸子立起來
+        for k in range(17):
+            t = k / 16
+            a = radians(90) + (a1 - radians(90)) * t
+            z = 1.512 + dz - 0.016 * t
+            aa = a if s > 0 else pi - a
+            q = torso_ang(aa, z, off - 0.011 + 0.004 * t)
+            nr = (torso_nrm(aa, z) + Vector((0, 0, 0.45 - 0.25 * t))).normalized()       # 領子上緣略往外翻
+            pts.append(q)
+            nrms.append(nr)
+        x1, z1 = pts[-1].x, pts[-1].z
+        for k in range(1, 25):                                           # 斜向胸口, 越過中線收進胸甲上緣
+            t = k / 24
+            x = x1 + (-s * xe - x1) * t
+            z = z1 + (1.340 + dz * 2.2 - z1) * t ** 0.9
+            o2 = off * (1 - 0.6 * sstep(0.8, 1.0, t))
+            pts.append(strap_pt(x, z, True, o2))
+            nrms.append(front_nrm(x, z, o2))
+        for k in range(len(pts)):
+            t = k / (len(pts) - 1)
+            rad.append((0.0048 * (1 + 0.15 * sin(t * 41 + s)), rb * slim * (1 + 0.07 * sin(t * 31 + s) + 0.04 * sin(t * 57 + 2.0 * s))))
+        tube(P, pts, rad, mt, seg=14, normals=nrms)
+    q0 = strap_pt(0.004, 1.392, True, 0.017)                                                 # 領口的繫帶
+    for dx, ln in ((-0.008, 0.046), (0.006, 0.034)):
+        tube(P, [q0 + Vector((dx * t, -0.003 * sin(t * pi) - 0.008 * t, -ln * t)) for t in (0, 0.3, 0.65, 1.0)], 0.0022, inner, seg=6)
+    sphere(P, q0, 0.0050, inner, seg=8, rings=5)
 
-P = part('Torso_Abdomen', 'spine')
-loft(P, [(0, -0.007, 1.250, 0.180, 0.134)] + rings_of(TORSO, 6, 10, 0.003), 'lacing', seg=40, n=NT)
-lamellar(P, S_TORSO, 0, 1, 22, 6, 9, 3, axis_z)
 
-# 箭箙背帶: 右肩 -> 左腰, 繞背一圈
-P = part('Quiver_Strap', 'chest', 'Gear')
-pts, nrms = [], []
+def shoulder_straps(P, mat_name='leather', studs=False):
+    for s in (1, -1):                                                  # 肩帶: 前後身甲以皮帶和銅扣相連
+        x0 = s * 0.108
+        zs = [1.322, 1.36, 1.40, 1.43, 1.447]
+        pts = [strap_pt(x0, z, True, 0.019 if z < 1.37 else 0.006) for z in zs] + [Vector((x0, 0.011, 1.460))] \
+            + [strap_pt(x0, z, False, 0.019 if z < 1.37 else 0.006) for z in reversed(zs)]
+        nrms = [(q - Vector((x0 * 0.4, 0.008, 1.36))).normalized() for q in pts]
+        bound_strap(P, pts, nrms, 0.028, 0.005, mat_name)
+        q, n = pts[2].lerp(pts[1], 0.4), nrms[2]
+        box(P, (0, 0, 0), (0.038, 0.030, 0.008), 'bronze', M=frame(q + n * 0.005, n))
+        box(P, (0, 0, 0), (0.022, 0.014, 0.010), 'leather_dark', M=frame(q + n * 0.005, n))
+        if studs:
+            for j in (0, 3, 9, 6):
+                stud(P, pts[j] + nrms[j] * 0.0024, nrms[j], Vector((1, 0, 0)), 0.0042, 'bronze')
 
-
-def _strap(u, z):
-    q = torso_at(u, z, 0.013)
-    pts.append(q)
-    nrms.append(Vector((q.x, q.y, 0)).normalized())
-
-
-for i in range(17):
-    t = i / 16
-    _strap(0.645 + 0.355 * t, 1.415 - 0.325 * t)
-for i in range(1, 17):
-    t = i / 16
-    _strap(0.375 * t, 1.09 + 0.325 * t)
-pts.append(Vector((-0.118, 0.012, 1.458))); nrms.append(Vector((-0.45, 0, 1)).normalized())
-bound_strap(P, pts, nrms, 0.034, 0.006, 'leather', closed=True)
-q = torso_at(0.80, 1.415 - 0.325 * (0.155 / 0.355), 0.018)
-box(P, (0, 0, 0), (0.044, 0.008, 0.034), 'bronze', M=T(q) @ Rz(math.degrees(math.atan2(q.y, q.x)) + 90, 4) @ Ry(-38, 4))   # 帶扣
 
 # ----------------------------------------------------------------------------
-# 頭 / 眼 / 鬚眉 / 兜鍪
+# 頭 (三張臉, 每張是獨立部件) 與手
 # ----------------------------------------------------------------------------
 FACE_TEX = {}
-FACE_TAGS = ('A', 'B', 'C')                     # 中年士卒 / 青年 / 老兵; 每張臉是一個獨立部件 (皮膚 + 鬚眉 + 眼)
+FACE_TAGS = ('A', 'B', 'C')
 ER = EYE_R * HEAD_S
-for tag in FACE_TAGS:
-    P = part('Head_' + tag, group='Heads', wfn=head_w)
-    hd = load('head_' + tag.lower())
-    mat('skin_' + tag, (0.42, 0.25, 0.16), 0.48, vcol=True)                           # 每張臉自己的皮膚材質 (帶人像貼圖)
-    FACE_TEX[tag] = os.path.join(OUT_DIR, 'organic', str(hd['tex']))
-    add_mesh(P, hd, 'skin_' + tag, fuv=[tuple(float(c) for c in r) for r in hd['fuv']])
-    if os.path.exists(os.path.join(OUT_DIR, 'organic', f'hair_{tag.lower()}.npz')):
-        add_mesh(P, load('hair_' + tag.lower()), 'hair')
-    ex, ey, ez = (float(c) for c in hd['eye'])                                       # 每張臉的眼距不同
-    for s in (1, -1):
-        ME = T(HC + Vector((s * ex, ey, ez)) * HEAD_S) @ Rx(90, 4)                 # local z = 視線方向 (-Y)
 
-        def ring(deg, k=1.0):
-            return (0, 0, ER * k * cos(radians(deg)), ER * k * sin(radians(deg)), ER * k * sin(radians(deg)))
-        loft(P, [ring(175), ring(150), ring(120), ring(90), ring(65), ring(45), ring(31)], 'eye_white', seg=20, M=ME, caps=(True, False))
-        loft(P, [ring(31), ring(28, 1.004), ring(20, 1.008), ring(10, 1.010)], 'iris', seg=20, M=ME, caps=(False, False))
-        loft(P, [ring(10, 1.010), ring(5, 1.011), ring(1, 1.011)], 'pupil', seg=20, M=ME, caps=(False, True))
 
-# 兜鍪原本以 1.15 倍的頭設計, 用 HM 縮放對到寫實頭型
-HM = T(HC + Vector((0, 0, 0.006))) @ Matrix.Scale(HEAD_S / 1.15, 4) @ T(0, 0, -1.602)
-P = part('Helmet', 'head')
-HY = 0.004
-loft(P, [(0, HY, 1.640, 0.100, 0.116), (0, HY, 1.680, 0.099, 0.114), (0, HY, 1.715, 0.089, 0.103),
-         (0, HY, 1.745, 0.068, 0.078), (0, HY, 1.762, 0.038, 0.044), (0, HY, 1.770, 0.012, 0.014)],
-     'helm', seg=40, caps=(False, True), M=HM)
-loft(P, [(0, HY, 1.632, 0.1020, 0.1180), (0, HY, 1.635, 0.1040, 0.1200), (0, HY, 1.647, 0.1040, 0.1200), (0, HY, 1.650, 0.1015, 0.1175)],
-     'bronze', seg=40, M=HM, caps=(False, False))                                                    # 盔緣
-tube(P, [(0, HY - 0.118, 1.652), (0, HY - 0.110, 1.690), (0, HY - 0.093, 1.728), (0, HY - 0.062, 1.756), (0, HY, 1.772),
-         (0, HY + 0.062, 1.756), (0, HY + 0.093, 1.728), (0, HY + 0.110, 1.690), (0, HY + 0.118, 1.652)],
-     [(0.004, 0.011)] * 9, 'bronze', seg=8, up=(0, -1, 0), M=HM)                                     # 盔脊
-rivets(P, [(0.101 * cos(a), HY + 0.116 * sin(a), 1.672) for a in [radians(18 + 36 * k) for k in range(10)]], 0.005, 'bronze', HM)
-rivets(P, [(0.074 * cos(a), HY + 0.085 * sin(a), 1.738) for a in [radians(36 * k) for k in range(10) if k not in (2, 7)]], 0.0045, 'bronze', HM)
-loft(P, [(0, HY, 1.640, 0.102, 0.118), (0, HY, 1.572, 0.106, 0.121)], 'helm', seg=32, a0=radians(-32), a1=radians(212), M=HM)
-for s, a0, a1 in ((1, -54, -8), (-1, 188, 234)):                                                     # 護頰
-    loft(P, [(0, HY, 1.640, 0.1025, 0.1185), (0, HY, 1.56, 0.102, 0.116), (0, HY, 1.515, 0.096, 0.109), (0, HY, 1.497, 0.089, 0.101)],
-         'helm', seg=8, a0=radians(a0), a1=radians(a1), M=HM)
-    loft(P, [(0, HY, 1.500, 0.0915, 0.1035), (0, HY, 1.490, 0.089, 0.101)], 'bronze', seg=8, a0=radians(a0), a1=radians(a1), smooth=False, M=HM)
-loft(P, [(0, HY + 0.004, 1.600, 0.1035, 0.1195), (0, HY + 0.006, 1.560, 0.108, 0.123), (0, HY + 0.010, 1.505, 0.121, 0.136),
-         (0, HY + 0.014, 1.470, 0.135, 0.149)], 'helm', seg=32, a0=radians(-20), a1=radians(200), M=HM)        # 銅護頸
-tube(P, [(0.136 * cos(a), HY + 0.014 + 0.150 * sin(a), 1.470) for a in [radians(-20 + 220 * k / 32) for k in range(33)]],
-     0.0042, 'bronze', seg=6, M=HM)
-rivets(P, [(0.1225 * cos(a), HY + 0.010 + 0.1375 * sin(a), 1.505) for a in [radians(-12 + 204 * k / 11) for k in range(12)]], 0.0042, 'bronze', HM)
-loft(P, [(0, HY, 1.765, 0.016, 0.016), (0, HY, 1.790, 0.011, 0.011), (0, HY, 1.800, 0.017, 0.017), (0, HY, 1.806, 0.012, 0.012)],
-     'bronze', seg=14, M=HM)
+def build_heads():
+    for tag in FACE_TAGS:
+        P = part('Head_' + tag, group='Heads', wfn=head_w)
+        hd = load('head_' + tag.lower())
+        mat('skin_' + tag, (0.42, 0.25, 0.16), 0.48, vcol=True)                           # 每張臉自己的皮膚材質 (帶人像貼圖)
+        FACE_TEX[tag] = os.path.join(OUT_DIR, 'organic', str(hd['tex']))
+        add_mesh(P, hd, 'skin_' + tag, fuv=[tuple(float(c) for c in r) for r in hd['fuv']])
+        if os.path.exists(os.path.join(OUT_DIR, 'organic', f'hair_{tag.lower()}.npz')):
+            add_mesh(P, load('hair_' + tag.lower()), 'hair')
+        ex, ey, ez = (float(c) for c in hd['eye'])                                       # 每張臉的眼距不同
+        for s in (1, -1):
+            ME = T(HC + Vector((s * ex, ey, ez)) * HEAD_S) @ Rx(90, 4)                 # local z = 視線方向 (-Y)
+
+            def ring(deg, k=1.0):
+                return (0, 0, ER * k * cos(radians(deg)), ER * k * sin(radians(deg)), ER * k * sin(radians(deg)))
+            loft(P, [ring(175), ring(150), ring(120), ring(90), ring(65), ring(45), ring(31)], 'eye_white', seg=20, M=ME, caps=(True, False))
+            loft(P, [ring(31), ring(28, 1.004), ring(20, 1.008), ring(10, 1.010)], 'iris', seg=20, M=ME, caps=(False, False))
+            loft(P, [ring(10, 1.010), ring(5, 1.011), ring(1, 1.011)], 'pupil', seg=20, M=ME, caps=(False, True))
+
+
 def HL(x, y, z):                       # 頭部區域座標 -> 世界
     return HC + Vector((x, y, z)) * HEAD_S
 
-
-chin = [(0.070, -0.012, -0.030), (0.064, -0.026, -0.062), (0.050, -0.044, -0.094), (0.030, -0.058, -0.115), (0.0, -0.064, -0.123)]
-chin = chin + [(-x, y, z) for x, y, z in chin[-2::-1]]
-cn = [Vector((x * 1.2, y * 0.6, z + 0.03)).normalized() for x, y, z in chin]
-ribbon(P, [HL(*q) + n * 0.003 for q, n in zip(chin, cn)], cn, 0.011, 0.0035, 'leather_dark')      # 盔帶
-for sx_ in (1, -1):
-    sphere(P, HL(sx_ * 0.072, -0.012, -0.030), 0.0055, 'bronze', seg=8, rings=4)
-tube(P, [(0.1005 * cos(a), HY, 1.652 + 0.120 * sin(a)) for a in [pi * k / 16 for k in range(17)]],
-     [(0.003, 0.007)] * 17, 'bronze', seg=6, up=(1, 0, 0), M=HM)                                    # 橫向盔脊
-P = part('Plume', 'plume')                                                                           # 馬尾纓
-for k in range(80):
-    ox, oy = random.gauss(0, 0.016), random.gauss(0, 0.009)
-    Lk = random.uniform(0.75, 1.15)
-    path = [(ox * 0.15, HY + oy * 0.2, 1.800), (ox * 0.5, HY + 0.006 + oy, 1.800 + 0.07 * Lk), (ox, HY + 0.045 + oy, 1.800 + 0.125 * Lk),
-            (ox * 1.3, HY + 0.10 + oy, 1.800 + 0.135 * Lk), (ox * 1.5, HY + 0.155 + oy, 1.800 + 0.10 * Lk),
-            (ox * 1.7, HY + 0.195 + oy, 1.800 + 0.03 * Lk), (ox * 1.9, HY + 0.215 + oy * 2, 1.800 - 0.07 * Lk)]
-    tube(P, path, [0.0045, 0.0050, 0.0050, 0.0045, 0.0040, 0.0030, 0.0008], 'plume', seg=5, M=HM)
-
-# ----------------------------------------------------------------------------
-# 腰帶 / 骨盆 / 前後甲裙片
-# ----------------------------------------------------------------------------
-P = part('Hips_Belt', 'hips')
-loft(P, [(0, 0, 1.0, 0.165, 0.120), (0, 0, 0.87, 0.165, 0.118), (0, 0, 0.80, 0.10, 0.085), (0, 0, 0.78, 0.045, 0.045)],
-     'trousers', seg=24, n=NT)
-
-
-def S_sash(u, v):
-    z = 0.972 + 0.075 * v
-    rx, ry = 0.184, 0.142
-    th = 2 * pi * u
-    k = 1 + 0.012 * sin(z * 260 + 3 * sin(th * 3)) + 0.006 * sin(th * 23)        # 橫向纏繞皺褶
-    x, y = se(th, rx * k, ry * k, NT)
-    return Vector((x, y, z))
-
-
-sheet(P, S_sash, 72, 14, 'sash', closed_u=True, thick=-0.004)
-band(P, (0, 0), 0.997, 1.027, 0.192, 0.150, 'leather', seg=48, n=NT)
-box(P, (0, -0.154, 1.012), (0.050, 0.010, 0.040), 'bronze')                                          # 帶扣
-box(P, (0, -0.160, 1.012), (0.024, 0.006, 0.018), 'patina')
-tube(P, [(-0.030, -0.1585, 1.012), (0.020, -0.160, 1.012), (0.052, -0.158, 1.012), (0.064, -0.153, 1.014), (0.060, -0.150, 1.018)],
-     [(0.004, 0.008), (0.004, 0.007), (0.0035, 0.005), (0.003, 0.004), (0.003, 0.003)], 'bronze', seg=8, up=(0, -1, 0))   # 帶鉤
-for k in range(26):
-    fr = k / 26
-    if abs(fr - 0.75) < 0.06 or abs(fr - 0.855) < 0.03:
-        continue
-    x, y = se_arc(fr, 0.1925, 0.1505, NT)
-    sphere(P, (x, y, 1.012), 0.0048, 'bronze', seg=8, rings=4)
-for z in (1.0015, 1.0225):
-    loop = [Vector((*se_arc(k / 96, 0.1922, 0.1502, NT), z)) for k in range(97)]
-    stitch_line(P, loop, [Vector((q.x, q.y, 0)).normalized() for q in loop], lift=0.0004)
-kx, ky = se_arc(0.83, 0.198, 0.156, NT)
-sphere(P, (kx, ky, 0.992), 0.022, 'sash', seg=14, rings=8, scale=(1.0, 0.8, 0.85))                  # 絲帶結
-MP = T(0.115, -0.150, 0.955) @ Rz(24, 4)                                                             # 腰包
-box(P, (0, 0, 0), (0.072, 0.034, 0.082), 'leather', M=MP, taper=0.88)
-box(P, (0, -0.003, 0.028), (0.076, 0.038, 0.034), 'leather_dark', M=MP)
-box(P, (0, -0.022, 0.016), (0.012, 0.006, 0.012), 'bronze', M=MP)
 
 SKIRT = [(1.000, 0.176, 0.134, 0.0), (0.800, 0.200, 0.160, -0.004), (0.520, 0.222, 0.185, -0.008)]
 
@@ -913,79 +830,17 @@ def hem_pat(a0, a1, vb):
     return lambda u, v: ((a0 + (a1 - a0) * u) * 0.21, (v - vb) / (1 - vb))
 
 
-for nm, bn, uc, a_c in (('Flap_Front', 'flap_front', 0.75, -pi / 2), ('Flap_Back', 'flap_back', 0.25, pi / 2)):
-    P = part(nm, bn)
-    prof = [(0.992, 0.176, 0.134, 0.0), (0.800, 0.200, 0.160, -0.004), (0.640, 0.213, 0.175, -0.006)]
-    loft(P, [(0, cy, z, rx + 0.011, ry + 0.011) for (z, rx, ry, cy) in prof], 'lacing', seg=10, n=NT, a0=a_c - 0.40, a1=a_c + 0.40)
-    lamellar(P, prof_surface(prof, NT, 0.013), uc - 0.075, uc + 0.075, 4, 0, 2, 5, axis_z)
-    sheet(P, hem_surface(a_c - 0.55, a_c + 0.55, 0.97, 0.445, 3.0 + a_c, 0.022), 28, 22, 'cloth', thick=-0.003,
-          band=(0.885, 1.0, 'trim'), pat=hem_pat(a_c - 0.55, a_c + 0.55, 0.885))
-    Sb = prof_surface(prof, NT, 0.0235)                                   # 甲片外緣的皮革包邊
-    for path in ([(uc - 0.0795, 0.04 + 1.96 * k / 14) for k in range(15)], [(uc + 0.0795, 0.04 + 1.96 * k / 14) for k in range(15)],
-                 [(uc - 0.0795 + 0.159 * k / 8, 2.0) for k in range(9)]):
-        pts = [Sb(u, v) for u, v in path]
-        bound_strap(P, pts, [(q - axis_z(q)).normalized() for q in pts], 0.015, 0.006)
-
-# ----------------------------------------------------------------------------
-# 左右對稱部位
-# ----------------------------------------------------------------------------
-ARM, HAND, BOOT, BRACER = load('arm'), load('hand'), load('boot'), load('bracer')
+ARM, HAND = load('arm'), load('hand')
 _ac = ARM['v'][ARM['f']].mean(axis=1)
-_bc = BOOT['v'][BOOT['f']].mean(axis=1)
 _hf = HAND['f']
 _hw = (HAND['w_fingers'][_hf].mean(axis=1), HAND['w_thumb'][_hf].mean(axis=1))
-TROUSER_R = [(0.96, 0.086, 0.0, 0.03), (0.80, 0.088, 0.0, 0.045), (0.62, 0.078, -0.004, 0.05), (0.50, 0.069, -0.008, 0.06),
-             (0.445, 0.074, -0.004, 0.10), (0.415, 0.071, 0.002, 0.10), (0.392, 0.050, 0.006, 0.04), (0.37, 0.046, 0.006, 0.0)]
 
 
-def build_side(s):
+def build_hands(s):
+    """手掌 / 四指 / 拇指 (三個獨立部件)"""
     sfx = '.L' if s > 0 else '.R'
     mir = s < 0
-    mx = MX(s)
-    A = mx @ T(0, 0, AZ) @ Ry(90, 4)       # 手臂座標: local z = 沿手臂向外, local x = 向下, local y = 世界 y
-    aw, lw = arm_w(sfx), leg_w(sfx)
-
-    # --- 上臂: 皮膚 + 麻布袖 (有厚度、有皺褶) ---
-    P = part('UpperArm' + sfx, wfn=aw)
-    add_mesh(P, ARM, 'skin', fmask=_ac[:, 0] < EL, mirror=mir)
-    x0, x1 = SH - 0.065, EL - 0.040
-
-    def S_sleeve(u, v):
-        th = 2 * pi * u
-        x = x0 + (x1 - x0) * v
-        r = 0.057 + 0.006 * v * v
-        k = 1 + (0.035 + 0.03 * v) * folds(th, x * 2, 4, 1.3 * s) + 0.02 * sin(x * 75 + 2 * sin(th * 2)) * (1 - v)
-        return mx @ Vector((x + 0.006 * v * sin(th * 3 + s), r * k * sin(th) * 1.02, AZ - 0.004 - r * k * cos(th)))
-    sheet(P, S_sleeve, 40, 22, 'cloth', closed_u=True, thick=0.0035 * s,
-          band=(0.84, 1.0, 'trim'), pat=lambda u, v: (u * 0.37, (v - 0.84) / 0.16))
-
-    # --- 披膊 (肩甲) ---
-    P = part('Pauldron' + sfx, 'pauldron' + sfx)
-    z0, z1 = SH - 0.030, SH + 0.215
-
-    def S_p(u, v):
-        t = radians(76 + 208 * u)
-        r = 0.071 + 0.007 * v
-        return A @ Vector((r * cos(t), r * sin(t) * 1.04, z0 + (z1 - z0) * v))
-    loft(P, [(0, 0, z0, 0.069, 0.072), (0, 0, z1, 0.076, 0.079)], 'lacing', seg=18, M=A, a0=radians(76), a1=radians(284))
-    lamellar(P, S_p, 0, 1, 6, 0, 1, 4, lambda c: Vector((c.x, 0, AZ)))
-    def S_pe(u, v):
-        t = radians(76 + 208 * u)
-        r = 0.0815 + 0.007 * v
-        return A @ Vector((r * cos(t), r * sin(t) * 1.04, z0 + (z1 - z0) * v))
-    for path in ([(0.0, 0.97 * k / 12) for k in range(13)], [(1.0, 0.97 * k / 12) for k in range(13)], [(k / 16, 0.0) for k in range(17)]):
-        pts = [S_pe(u, v) for u, v in path]
-        bound_strap(P, pts, [(q - Vector((q.x, 0, AZ))).normalized() for q in pts], 0.014, 0.005)
-    loft(P, [(0, 0, z1 - 0.006, 0.0805, 0.0835), (0, 0, z1 + 0.030, 0.0830, 0.0860)], 'patina', seg=18, M=A,
-         a0=radians(76), a1=radians(284), smooth=False)                                              # 青綠包邊
-    rivets(P, [A @ Vector((0.0845 * cos(radians(a)), 0.0875 * sin(radians(a)), z1 + 0.012)) for a in range(92, 272, 22)], 0.0045, 'bronze')
-
-    # --- 前臂: 皮膚 + 護臂 ---
-    P = part('Forearm' + sfx, wfn=aw)
-    add_mesh(P, ARM, 'skin', fmask=_ac[:, 0] >= EL, mirror=mir)
-    add_mesh(P, BRACER, 'scabbard', mats=['scabbard', 'leather_dark'], mirror=mir)
-
-    # --- 手掌 / 四指 / 拇指 ---
+    aw = arm_w(sfx)
     hw = {'fingers' + sfx: HAND['w_fingers'], 'thumb' + sfx: HAND['w_thumb']}
     hx = HAND['v'][:, 0]
     tw = np.clip((hx - (WR - 0.012)) / 0.032, 0, 1)
@@ -997,247 +852,134 @@ def build_side(s):
     add_mesh(part('Fingers' + sfx, wfn=aw), HAND, 'skin', fmask=_hw[0] >= 0.5, mirror=mir, weights=hw)
     add_mesh(part('Thumb' + sfx, wfn=aw), HAND, 'skin', fmask=_hw[1] >= 0.5, mirror=mir, weights=hw)
 
-    # --- 褲 (大腿 / 小腿, 膝蓋處同一圈頂點 -> 彎曲連續) ---
-    def S_trouser(z_a, z_b):
-        def S(u, v):
-            th = 2 * pi * u
-            z = z_a + (z_b - z_a) * v
-            r, cy, amp = lerp_tab(TROUSER_R, z)
-            k = 1 + amp * folds(th, z, 5, 2.0 * s) + 0.018 * sin(z * 85 + 3 * sin(th * 2 + s)) * sstep(0.60, 0.50, z)
-            return mx @ Vector((HIPX + r * k * cos(th), cy + r * 1.05 * k * sin(th), z))
-        return S
-    sheet(part('Thigh' + sfx, wfn=lw), S_trouser(0.96, KNEEZ), 36, 40, 'trousers', closed_u=True)
-    P = part('Shin' + sfx, wfn=lw)
-    sheet(P, S_trouser(KNEEZ, 0.37), 36, 22, 'trousers', closed_u=True)
-    add_mesh(P, BOOT, 'leather', mats=['leather', 'leather_dark'], fmask=_bc[:, 2] >= 0.115, mirror=mir)     # 靴筒 (脛繳)
-    add_mesh(part('Foot' + sfx, wfn=lw), BOOT, 'leather', mats=['leather', 'leather_dark'], fmask=_bc[:, 2] < 0.115, mirror=mir)
 
-    # --- 髀褌 (大腿甲裙, 跟著 thigh 動) + 深衣下襬 ---
-    P = part('Tasset' + sfx, 'tasset' + sfx)
-    a0, a1 = (-pi / 2, pi / 2) if s > 0 else (pi / 2, 3 * pi / 2)
-    u0, u1 = (-0.25, 0.25) if s > 0 else (0.25, 0.75)
-    loft(P, [(0, cy, z, rx, ry) for (z, rx, ry, cy) in SKIRT], 'lacing', seg=22, n=NT, a0=a0, a1=a1)
-    lamellar(P, prof_surface(SKIRT, NT), u0, u1, 12, 0, 2, 6, axis_z)
-    loft(P, [(0, -0.008, 0.530, 0.2275, 0.1905), (0, -0.008, 0.512, 0.2285, 0.1915)], 'leather_dark', seg=22, n=NT, a0=a0, a1=a1, smooth=False)
-    sheet(P, hem_surface(a0, a1, 0.62, 0.445, 1.7 * s), 56, 10, 'cloth', thick=-0.003,
-          band=(0.70, 1.0, 'trim'), pat=hem_pat(a0, a1, 0.70))
-    loop = [Vector((*se(a0 + (a1 - a0) * k / 60, 0.2282, 0.1912, NT), 0.521)) + Vector((0, -0.008, 0)) for k in range(61)]
-    stitch_line(P, loop, [Vector((q.x, q.y, 0)).normalized() for q in loop], lift=0.0004)
+def sword_and_scabbard(scab_mat='scabbard'):
+    """左腰的劍與鞘 (scabbard 骨); 回傳鞘的座標系 MS"""
+    P = part('Scabbard', 'scabbard', 'Gear')
+    SG, ST = BONES['scabbard'][0], BONES['scabbard'][1]
+    MS = frame(SG, ST - SG, (1, 0, 0))          # local z = 鞘尖方向, local x = 刃厚, local y = 刃寬
+    loft(P, [(0, 0, 0.0, 0.011, 0.026), (0, 0, 0.60, 0.010, 0.021), (0, 0, 0.69, 0.008, 0.016)], scab_mat, seg=16, M=MS, n=2.6)
+    loft(P, [(0, 0, -0.002, 0.0125, 0.0280), (0, 0, 0.045, 0.0125, 0.0275)], 'bronze', M=MS, seg=16, n=2.6, smooth=False)
+    loft(P, [(0, 0, 0.14, 0.0125, 0.0265), (0, 0, 0.17, 0.0125, 0.0262)], 'bronze', M=MS, seg=16, n=2.6, smooth=False)
+    box(P, (0.016, 0, 0.155), (0.012, 0.018, 0.022), 'bronze', M=MS)
+    loft(P, [(0, 0, 0.63, 0.0112, 0.0212), (0, 0, 0.695, 0.010, 0.018), (0, 0, 0.712, 0.005, 0.009)], 'bronze', seg=16, M=MS, n=2.6)
+    tube(P, [MS @ Vector((0.020, 0, 0.155)), Vector((0.215, -0.06, 0.95)), Vector((0.188, -0.03, 1.005))], 0.0045, 'leather_dark', seg=6)   # 佩帶
+
+    P = part('Sword', 'scabbard', 'Weapons')     # 青銅長劍 (可另行綁到 prop 骨拔出)
+    loft(P, [(0, 0, 0.0, 0.0035, 0.022), (0, 0, 0.50, 0.003, 0.018), (0, 0, 0.64, 0.002, 0.012), (0, 0, 0.68, 0.001, 0.002)],
+         'blade', seg=8, M=MS, n=1.0, smooth=False)
+    loft(P, [(0, 0, -0.020, 0.010, 0.030), (0, 0, -0.010, 0.012, 0.038), (0, 0, -0.001, 0.011, 0.030)], 'bronze', seg=12, M=MS, n=1.4, smooth=False)   # 劍格
+    loft(P, [(0, 0, -0.020, 0.0105, 0.0125), (0, 0, -0.15, 0.0100, 0.0120)], 'leather_dark', seg=14, M=MS)
+    for k in range(22):                                                                                  # 緱 (纏繩)
+        z = -0.026 - k * 0.0056
+        band(P, (0, 0), z - 0.0022, z + 0.0022, 0.0114, 0.0134, 'cord', M=MS, seg=14)
+    loft(P, [(0, 0, -0.150, 0.012, 0.014), (0, 0, -0.156, 0.023, 0.025), (0, 0, -0.166, 0.022, 0.024), (0, 0, -0.169, 0.014, 0.016)],
+         'bronze', seg=20, M=MS)                                                                         # 劍首
+    return MS
 
 
-build_side(1)
-build_side(-1)
+def ration_bag(P, BC, k_size=1.0, hang=((-0.172, 0.150, 0.985), (-0.165, 0.138, 1.012))):
+    """束口布袋; BC = 袋身中心, hang = 繫繩往腰帶的兩個點"""
+    K = k_size
 
-for n_, (ln, dx, wid) in enumerate(((0.29, 0.030, 0.046), (0.22, -0.035, 0.040))):       # 絲帶垂下的兩條尾端
-    def S_tail(u, v, ln=ln, dx=dx, wid=wid, n_=n_):
-        z = 0.994 - ln * v
-        rx, ry, cy = lerp_tab(SKIRT, min(z, 1.0))
-        w = wid * (0.45 + 0.55 * sstep(0.0, 0.3, v))
-        fr = 0.83 + (dx * v + (u - 0.5) * w) / 1.25
-        off = 0.019 + 0.004 * sin(u * 8 + n_ * 2 + v * 5) + 0.005 * n_
-        x, y = se_arc(fr, rx + off, ry + off, NT)
-        return Vector((x, cy + y, z))
-    sheet(part('Tasset.L'), S_tail, 6, 14, 'sash', thick=0.003)
+    def S_bag(u, v):
+        th = 2 * pi * u
+        z = BC.z + (-0.075 + 0.20 * v) * K
+        r = lerp_tab([(0.0, 0.012), (0.12, 0.058), (0.40, 0.074), (0.70, 0.058), (0.83, 0.020), (0.90, 0.018), (1.0, 0.036)], v)[0] * K
+        k = 1 + (0.05 + 0.25 * sstep(0.6, 0.9, v)) * folds(th, z, 6, 0.7)
+        sag = 0.012 * (1 - v) ** 2
+        return Vector((BC.x + r * k * cos(th) + 0.01 * v * K, BC.y + r * 0.84 * k * sin(th) - 0.008 * v * K, z - sag * (1 + 0.3 * sin(th * 2))))
 
-# ----------------------------------------------------------------------------
-# 裝備: 箭箙 / 劍 / 乾糧袋
-# ----------------------------------------------------------------------------
-P = part('Quiver', 'quiver', 'Gear')
-QT, QB = BONES['quiver'][0], BONES['quiver'][1]
-QL = (QT - QB).length
-MQ = frame(QB, QT - QB, (1, 0, 0.4))
-loft(P, [(0, 0, 0.0, 0.030, 0.026), (0, 0, 0.012, 0.046, 0.038), (0, 0, 0.03, 0.050, 0.041), (0, 0, QL - 0.03, 0.055, 0.045),
-         (0, 0, QL, 0.058, 0.047), (0, 0, QL - 0.004, 0.053, 0.042), (0, 0, QL - 0.06, 0.050, 0.040)], 'leather', seg=28, M=MQ, caps=(True, True))
-for z in (0.07, QL * 0.5, QL - 0.04):
-    band(P, (0, 0), z - 0.011, z + 0.011, 0.0535 + 0.005 * z / QL, 0.044 + 0.004 * z / QL, 'leather_dark', M=MQ, seg=28)
-for k in range(9):
-    ang = 2 * pi * k / 9 + random.uniform(-0.3, 0.3)
-    rr = random.uniform(0.010, 0.034)
-    Ma = MQ @ T(rr * cos(ang), rr * 0.72 * sin(ang), 0.25) @ Rx(random.uniform(-3.5, 3.5), 4) @ Ry(random.uniform(-3.5, 3.5), 4)
-    alen = QL - 0.25 + random.uniform(0.13, 0.20)
-    loft(P, [(0, 0, 0, 0.0034, 0.0034), (0, 0, alen, 0.0034, 0.0034), (0, 0, alen + 0.006, 0.0042, 0.0042)], 'wood', seg=6, M=Ma)
-    for q in range(3):
-        Mf = Ma @ Rz(120 * q + 20 * k, 4)
-        vs = [P.bm.verts.new(Mf @ Vector(c)) for c in ((0, 0.0034, alen - 0.105), (0, 0.016, alen - 0.085), (0, 0.016, alen - 0.020), (0, 0.0034, alen - 0.008))]
-        _finish(P, [P.bm.faces.new(vs)], 'fletch', False)                                            # 箭羽
+    sheet(P, S_bag, 36, 24, 'sack', closed_u=True)
+    top = Vector((BC.x + 0.009 * K, BC.y - 0.007 * K, BC.z + 0.095 * K))
+    tube(P, [top + Vector((0.021 * K * cos(a), 0.018 * K * sin(a), 0.002 * sin(3 * a))) for a in [2 * pi * k / 14 for k in range(14)]],
+         0.004, 'leather_dark', seg=5, closed=True)
+    tube(P, [top + Vector((0, 0, 0.003))] + [Vector(q) for q in hang], 0.004, 'leather_dark', seg=5)
 
-P = part('Scabbard', 'scabbard', 'Gear')
-SG, ST = BONES['scabbard'][0], BONES['scabbard'][1]
-MS = frame(SG, ST - SG, (1, 0, 0))          # local z = 鞘尖方向, local x = 刃厚, local y = 刃寬
-loft(P, [(0, 0, 0.0, 0.011, 0.026), (0, 0, 0.60, 0.010, 0.021), (0, 0, 0.69, 0.008, 0.016)], 'scabbard', seg=16, M=MS, n=2.6)
-loft(P, [(0, 0, -0.002, 0.0125, 0.0280), (0, 0, 0.045, 0.0125, 0.0275)], 'bronze', M=MS, seg=16, n=2.6, smooth=False)
-loft(P, [(0, 0, 0.14, 0.0125, 0.0265), (0, 0, 0.17, 0.0125, 0.0262)], 'bronze', M=MS, seg=16, n=2.6, smooth=False)
-box(P, (0.016, 0, 0.155), (0.012, 0.018, 0.022), 'bronze', M=MS)
-loft(P, [(0, 0, 0.63, 0.0112, 0.0212), (0, 0, 0.695, 0.010, 0.018), (0, 0, 0.712, 0.005, 0.009)], 'bronze', seg=16, M=MS, n=2.6)
-tube(P, [MS @ Vector((0.020, 0, 0.155)), Vector((0.215, -0.06, 0.95)), Vector((0.188, -0.03, 1.005))], 0.0045, 'leather_dark', seg=6)   # 佩帶
-
-P = part('Sword', 'scabbard', 'Weapons')     # 青銅長劍 (可另行綁到 prop 骨拔出)
-loft(P, [(0, 0, 0.0, 0.0035, 0.022), (0, 0, 0.50, 0.003, 0.018), (0, 0, 0.64, 0.002, 0.012), (0, 0, 0.68, 0.001, 0.002)],
-     'blade', seg=8, M=MS, n=1.0, smooth=False)
-loft(P, [(0, 0, -0.020, 0.010, 0.030), (0, 0, -0.010, 0.012, 0.038), (0, 0, -0.001, 0.011, 0.030)], 'bronze', seg=12, M=MS, n=1.4, smooth=False)   # 劍格
-loft(P, [(0, 0, -0.020, 0.0105, 0.0125), (0, 0, -0.15, 0.0100, 0.0120)], 'leather_dark', seg=14, M=MS)
-for k in range(22):                                                                                  # 緱 (纏繩)
-    z = -0.026 - k * 0.0056
-    band(P, (0, 0), z - 0.0022, z + 0.0022, 0.0114, 0.0134, 'cord', M=MS, seg=14)
-loft(P, [(0, 0, -0.150, 0.012, 0.014), (0, 0, -0.156, 0.023, 0.025), (0, 0, -0.166, 0.022, 0.024), (0, 0, -0.169, 0.014, 0.016)],
-     'bronze', seg=20, M=MS)                                                                         # 劍首
-
-P = part('RationBag', 'bag', 'Gear')
-BC = Vector((-0.190, 0.172, 0.86))
-
-
-def S_bag(u, v):
-    th = 2 * pi * u
-    z = 0.785 + 0.20 * v
-    r = lerp_tab([(0.0, 0.012), (0.12, 0.058), (0.40, 0.074), (0.70, 0.058), (0.83, 0.020), (0.90, 0.018), (1.0, 0.036)], v)[0]
-    k = 1 + (0.05 + 0.25 * sstep(0.6, 0.9, v)) * folds(th, z, 6, 0.7)
-    sag = 0.012 * (1 - v) ** 2
-    return Vector((BC.x + r * k * cos(th) + 0.01 * v, BC.y + r * 0.84 * k * sin(th) - 0.008 * v, z - sag * (1 + 0.3 * sin(th * 2))))
-
-
-sheet(P, S_bag, 36, 24, 'sack', closed_u=True)
-tube(P, [Vector((BC.x + 0.009, BC.y - 0.007, 0.955)) + Vector((0.021 * cos(a), 0.018 * sin(a), 0.002 * sin(3 * a))) for a in [2 * pi * k / 14 for k in range(14)]],
-     0.004, 'leather_dark', seg=5, closed=True)
-tube(P, [(BC.x + 0.009, BC.y - 0.007, 0.958), (-0.172, 0.150, 0.985), (-0.165, 0.138, 1.012)], 0.004, 'leather_dark', seg=5)
-
-# ----------------------------------------------------------------------------
-# 戰國長戈 (prop.L 骨) —— local z = 柄的前端方向, local y = 援(刃)方向
-# ----------------------------------------------------------------------------
-P = part('Ge_Halberd', 'prop.L', 'Weapons')
-MG = T(G_L) @ Rx(90, 4)
-TOP = 0.56
-SR = GRIP_R - 0.001
-loft(P, [(0, 0, -GE_BUTT + 0.06, SR, SR), (0, 0, TOP, SR - 0.001, SR - 0.001)], 'wood', seg=16, M=MG)
-loft(P, [(0, 0, -GE_BUTT, 0.004, 0.004), (0, 0, -GE_BUTT + 0.05, SR + 0.002, SR + 0.002), (0, 0, -GE_BUTT + 0.085, SR + 0.0025, SR + 0.0025),
-         (0, 0, -GE_BUTT + 0.09, SR + 0.0005, SR + 0.0005)], 'patina', seg=16, M=MG)                 # 鐏
-loft(P, [(0, 0, TOP - 0.025, SR + 0.002, SR + 0.002), (0, 0, TOP + 0.06, 0.012, 0.012)], 'patina', seg=16, M=MG)   # 矛骹
-loft(P, [(0, 0, TOP + 0.05, 0.006, 0.012), (0, 0, TOP + 0.10, 0.006, 0.030), (0, 0, TOP + 0.19, 0.0045, 0.023),
-         (0, 0, TOP + 0.265, 0.0015, 0.003)], 'blade', seg=8, M=MG, n=1.0, smooth=False)             # 矛刺
-GEZ = TOP - 0.075
-MB = MG @ T(0, 0, GEZ) @ Rx(-97, 4)          # 援: 橫出, 略上翹
-loft(P, [(0, 0, -0.085, 0.003, 0.016), (0, 0, -0.022, 0.004, 0.021), (0, 0, 0.022, 0.005, 0.030),
-         (0, -0.004, 0.10, 0.005, 0.030), (0, -0.002, 0.19, 0.004, 0.022), (0, 0.004, 0.245, 0.0012, 0.003)],
-     'blade', seg=8, M=MB, n=1.0, smooth=False)
-loft(P, [(0, 0.021, GEZ - 0.150, 0.002, 0.004), (0, 0.021, GEZ - 0.12, 0.003, 0.008), (0, 0.021, GEZ - 0.02, 0.003, 0.008)],
-     'blade', seg=8, M=MG, n=1.0, smooth=False)                                                      # 胡
-for z in (GEZ - 0.13, GEZ - 0.095, GEZ - 0.055, GEZ + 0.045):                                        # 纏繩
-    for k in range(4):
-        zz = z - 0.008 + k * 0.0052
-        tube(P, [MG @ Vector(((SR + 0.0018) * cos(a), (SR + 0.0018) * sin(a), zz + 0.0026 * a / pi)) for a in [2 * pi * q / 12 for q in range(13)]],
-             0.0024, 'leather_dark', seg=5)
-for k, (dx, dy) in enumerate(((0.019, 0.004), (-0.017, 0.008))):
-    tube(P, [MG @ Vector((dx, dy, GEZ - 0.14)), MG @ Vector((dx * 1.5, dy * 2, GEZ - 0.22)),
-             MG @ Vector((dx * 1.3, dy * 3, GEZ - 0.30 - 0.03 * k))], [(0.0015, 0.004), (0.0015, 0.004), (0.001, 0.002)], 'leather', seg=6)
-
-# ----------------------------------------------------------------------------
-# 十二石強弩 (prop.R 骨) —— local z = 前, local y = 弩臂上方, local x = 弓展方向
-# ----------------------------------------------------------------------------
-P = part('Crossbow', 'prop.R', 'Weapons')
-MC = Matrix(((0, 1, 0), (0, 0, -1), (-1, 0, 0))).to_4x4()   # 欄: X=(0,0,-1) Y=(1,0,0) Z=(0,-1,0)
-MC.translation = G_R
-loft(P, [(0, 0, -0.130, 0.010, 0.012), (0, 0, -0.122, 0.018, 0.021), (0, 0, -0.100, 0.0195, 0.022), (0, 0, -0.045, SR, SR + 0.0005),
-         (0, 0, 0.045, SR, SR + 0.0005), (0, 0.004, 0.080, 0.018, 0.024), (0, 0.006, 0.50, 0.017, 0.023), (0, 0.006, 0.515, 0.011, 0.016)],
-     'wood', seg=20, M=MC, n=2.6)                                                                    # 弩臂
-box(P, (0, 0.036, 0.110), (0.022, 0.018, 0.064), 'bronze', M=MC)                                     # 弩機 (郭)
-box(P, (0, 0.054, 0.090), (0.007, 0.034, 0.010), 'bronze', M=MC, taper=0.7)                          # 望山
-box(P, (0, 0.049, 0.124), (0.012, 0.014, 0.012), 'bronze', M=MC)                                     # 牙
-box(P, (0, 0, 0), (0.007, 0.044, 0.011), 'bronze', M=MC @ T(0, -0.034, 0.088) @ Rx(-22, 4), taper=0.7)   # 懸刀 (扳機)
-BZ, HALF, SWEEP = 0.43, 0.37, 0.14
-bow_pts, bow_r = [], []
-for i in range(-20, 21):
-    f = i / 20
-    bow_pts.append((HALF * f, 0.006, BZ - SWEEP * abs(f) ** 1.7 + 0.035 * max(0, abs(f) - 0.8) / 0.2))
-    bow_r.append((0.016 - 0.008 * abs(f), 0.010 - 0.005 * abs(f)))
-tube(P, bow_pts, bow_r, 'wood_dark', seg=10, up=(0, 1, 0), M=MC)                                     # 弓
-for f in (-0.96, -0.5, 0.5, 0.96):                                                                   # 弓上纏繩
-    i0 = int(round(f * 20)) + 20
-    for k in range(-2, 3):
-        i = max(1, min(39, i0 + k))
-        a, b = Vector(bow_pts[i]), Vector(bow_pts[i + 1])
-        r = bow_r[i]
-        tube(P, [a, b], [(r[0] + 0.0015, r[1] + 0.0015)] * 2, 'leather_dark', seg=10, up=(0, 1, 0), M=MC)
-band(P, (0, 0.006), BZ - 0.035, BZ + 0.035, 0.0205, 0.0265, 'leather_dark', M=MC, seg=20, n=2.6)     # 縛弓
-tipz = bow_pts[0][2]
-tube(P, [(-HALF, 0.006, tipz), (0, 0.031, tipz + 0.012), (HALF, 0.006, tipz)], 0.0022, 'string', seg=6, M=MC)   # 弦
-tube(P, [(-0.026, 0.004, 0.505), (-0.040, 0.004, 0.530), (-0.040, 0.004, 0.575), (-0.028, 0.004, 0.600), (0.028, 0.004, 0.600),
-         (0.040, 0.004, 0.575), (0.040, 0.004, 0.530), (0.026, 0.004, 0.505)], 0.0058, 'patina', seg=8, up=(0, 1, 0), M=MC)   # 前端銅環
-loft(P, [(0, 0.034, 0.13, 0.0038, 0.0038), (0, 0.034, 0.50, 0.0038, 0.0038)], 'wood', seg=6, M=MC)   # 弩矢
-loft(P, [(0, 0.034, 0.50, 0.006, 0.006), (0, 0.034, 0.555, 0.001, 0.001)], 'bronze', seg=6, M=MC, n=1.0, smooth=False)
 
 # ----------------------------------------------------------------------------
 # 骨架 + 物件
 # ----------------------------------------------------------------------------
-root_coll = bpy.data.collections.new('WeiWuzu')
-scene.collection.children.link(root_coll)
+arm = arm_data = None
 colls = {}
-for g in ('Body', 'Heads', 'Gear', 'Weapons'):
-    colls[g] = bpy.data.collections.new('WeiWuzu_' + g)
-    root_coll.children.link(colls[g])
+PREFIX = 'Soldier'
 
-arm_data = bpy.data.armatures.new('WeiWuzu_Rig')
-arm = bpy.data.objects.new('WeiWuzu_Rig', arm_data)
-root_coll.objects.link(arm)
-bpy.context.view_layer.objects.active = arm
-arm.select_set(True)
-bpy.ops.object.mode_set(mode='EDIT')
-for name, (h, t, par) in BONES.items():
-    eb = arm_data.edit_bones.new(name)
-    eb.head, eb.tail = h, t
-    if par:
-        eb.parent = arm_data.edit_bones[par]
-    eb.use_connect = False
-    d = (t - h).normalized()
-    eb.align_roll(Vector((0, -1, 0)) if abs(d.z) > 0.6 else Vector((0, 0, 1)))
-bpy.ops.object.mode_set(mode='OBJECT')
-arm.show_in_front = True
-arm_data.display_type = 'STICK'
 
-for P in PARTS.values():
-    bm = P.bm
-    bm.verts.ensure_lookup_table()
-    if P.wfn:                                    # 蒙皮: 沒有明確權重的頂點用位置函式
-        for v in bm.verts:
-            dv = v[P.dl]
-            if len(dv) == 0:
-                for g, w in P.wfn(v.co).items():
-                    if w > 1e-4:
-                        dv[P.gi(g)] = w
-            tot = sum(dv.values())
-            for k in dv.keys():
-                dv[k] = dv[k] / tot
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    head = Vector((0, 0, 0)) if P.wfn else BONES[P.bone][0]
-    rest = np.array([v.co[:] for v in bm.verts], dtype=np.float32)
-    bmesh.ops.translate(bm, verts=bm.verts[:], vec=-head)
-    me = bpy.data.meshes.new(P.name)
-    bm.to_mesh(me)
-    bm.free()
-    ra = me.attributes.new('rest_pos', 'FLOAT_VECTOR', 'POINT')      # 材質用的固定座標 (不隨姿勢滑動)
-    ra.data.foreach_set('vector', rest.ravel())
-    if 'trim' not in P.mats:
-        me.attributes.remove(me.attributes['pat'])
-    if not any(m.startswith('skin_') for m in P.mats):
-        me.attributes.remove(me.attributes['fuv'])
-    if not any(m.startswith('skin') for m in P.mats):
-        ca = me.color_attributes.get('Col')
-        if ca:
-            me.color_attributes.remove(ca)
-    for m in P.mats:
-        me.materials.append(MATS[m])
-    ob = bpy.data.objects.new(P.name, me)
-    colls[P.group].objects.link(ob)
-    ob.parent = arm
-    if P.wfn:
-        for g in P.groups:
-            ob.vertex_groups.new(name=g)
-        md = ob.modifiers.new('Armature', 'ARMATURE')
-        md.object = arm
-    else:
-        b = arm_data.bones[P.bone]
-        ob.parent_type = 'BONE'
-        ob.parent_bone = P.bone
-        ob.matrix_parent_inverse = (b.matrix_local @ T(0, b.length, 0)).inverted()
-        ob.location = head
+def build_rig(prefix):
+    """把 PARTS 裡的部件變成物件, 掛上骨架"""
+    global arm, arm_data, root_coll, PREFIX
+    PREFIX = prefix
+    root_coll = bpy.data.collections.new(prefix)
+    scene.collection.children.link(root_coll)
+    colls = {}
+    for g in ('Body', 'Heads', 'Gear', 'Weapons'):
+        colls[g] = bpy.data.collections.new(prefix + '_' + g)
+        root_coll.children.link(colls[g])
+
+    arm_data = bpy.data.armatures.new(prefix + '_Rig')
+    arm = bpy.data.objects.new(prefix + '_Rig', arm_data)
+    root_coll.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
+    arm.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    for name, (h, t, par) in BONES.items():
+        eb = arm_data.edit_bones.new(name)
+        eb.head, eb.tail = h, t
+        if par:
+            eb.parent = arm_data.edit_bones[par]
+        eb.use_connect = False
+        d = (t - h).normalized()
+        eb.align_roll(Vector((0, -1, 0)) if abs(d.z) > 0.6 else Vector((0, 0, 1)))
+    bpy.ops.object.mode_set(mode='OBJECT')
+    arm.show_in_front = True
+    arm_data.display_type = 'STICK'
+
+    for P in PARTS.values():
+        bm = P.bm
+        bm.verts.ensure_lookup_table()
+        if P.wfn:                                    # 蒙皮: 沒有明確權重的頂點用位置函式
+            for v in bm.verts:
+                dv = v[P.dl]
+                if len(dv) == 0:
+                    for g, w in P.wfn(v.co).items():
+                        if w > 1e-4:
+                            dv[P.gi(g)] = w
+                tot = sum(dv.values())
+                for k in dv.keys():
+                    dv[k] = dv[k] / tot
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        head = Vector((0, 0, 0)) if P.wfn else BONES[P.bone][0]
+        rest = np.array([v.co[:] for v in bm.verts], dtype=np.float32)
+        bmesh.ops.translate(bm, verts=bm.verts[:], vec=-head)
+        me = bpy.data.meshes.new(P.name)
+        bm.to_mesh(me)
+        bm.free()
+        ra = me.attributes.new('rest_pos', 'FLOAT_VECTOR', 'POINT')      # 材質用的固定座標 (不隨姿勢滑動)
+        ra.data.foreach_set('vector', rest.ravel())
+        if 'trim' not in P.mats:
+            me.attributes.remove(me.attributes['pat'])
+        if not any(m.startswith('skin_') for m in P.mats):
+            me.attributes.remove(me.attributes['fuv'])
+        if not any(m.startswith('skin') for m in P.mats):
+            ca = me.color_attributes.get('Col')
+            if ca:
+                me.color_attributes.remove(ca)
+        for m in P.mats:
+            me.materials.append(MATS[m])
+        ob = bpy.data.objects.new(P.name, me)
+        colls[P.group].objects.link(ob)
+        ob.parent = arm
+        if P.wfn:
+            for g in P.groups:
+                ob.vertex_groups.new(name=g)
+            md = ob.modifiers.new('Armature', 'ARMATURE')
+            md.object = arm
+        else:
+            b = arm_data.bones[P.bone]
+            ob.parent_type = 'BONE'
+            ob.parent_bone = P.bone
+            ob.matrix_parent_inverse = (b.matrix_local @ T(0, b.length, 0)).inverted()
+            ob.location = head
 
 
 # ----------------------------------------------------------------------------
@@ -1249,9 +991,10 @@ def apply_pose(pose):
         R = pb.bone.matrix_local.to_3x3()
         pb.rotation_quaternion = (R.inverted() @ pose.get(pb.name, I3) @ R).to_quaternion()
         pb.location = (0, 0, 0)
-    if 'hips_loc' in pose:
-        pb = arm.pose.bones['hips']
-        pb.location = pb.bone.matrix_local.to_3x3().inverted() @ Vector(pose['hips_loc'])
+    for k, v in pose.items():                    # '<骨頭>_loc' = 該骨頭的位移 (世界軸)
+        if k.endswith('_loc') and k[:-4] in arm.pose.bones:
+            pb = arm.pose.bones[k[:-4]]
+            pb.location = pb.bone.matrix_local.to_3x3().inverted() @ Vector(v)
 
 
 def make_action(name, keys):
@@ -1259,6 +1002,8 @@ def make_action(name, keys):
     act.use_fake_user = True
     arm.animation_data.action = act
     prev = {}
+    locs = {k[:-4] for _, pose in keys for k in pose if k.endswith('_loc')} | {'hips'}
+    locs = [b for b in locs if b in arm.pose.bones]
     for fr, pose in keys:
         apply_pose(pose)
         for pb in arm.pose.bones:
@@ -1268,7 +1013,8 @@ def make_action(name, keys):
                 pb.rotation_quaternion = q
             prev[pb.name] = q
             pb.keyframe_insert('rotation_quaternion', frame=fr)
-        arm.pose.bones['hips'].keyframe_insert('location', frame=fr)
+        for bn in locs:
+            arm.pose.bones[bn].keyframe_insert('location', frame=fr)
     return act
 
 
@@ -1347,19 +1093,33 @@ def pose_crouch():
     return p
 
 
-IDLE, LEVEL, FRONT, UP, CROUCH = pose_idle(), pose_arms_level(), pose_arms_level(True), pose_arms_up(), pose_crouch()
-arm.animation_data_create()
-make_action('Strike_Ge', [(1, READY), (10, pose_strike_windup()), (15, pose_strike_hit()), (20, pose_strike_hit()), (32, READY)])
-make_action('Arms_Raise', [(1, IDLE), (8, LEVEL), (16, UP), (24, UP)])           # 舉手
-make_action('Arms_Level', [(1, IDLE), (12, LEVEL), (20, LEVEL)])                 # 平舉手 (側平舉)
-make_action('Arms_Front', [(1, IDLE), (12, FRONT), (20, FRONT)])                 # 平舉手 (前平舉)
-make_action('Arms_Down', [(1, UP), (9, LEVEL), (16, IDLE), (24, IDLE)])          # 手放下
-make_action('Crouch', [(1, IDLE), (14, CROUCH), (24, CROUCH)])                   # 蹲下
-make_action('Idle', [(1, IDLE)])
-make_action('TPose', [(1, {})])
-make_action('Stand_Ready', [(1, READY)])
-scene.frame_start, scene.frame_end = 1, 32
-scene.frame_set(1)
+def mirror_pose(pose):
+    """左右鏡射一個姿勢 (左手持械的動作 -> 右手)"""
+    Mx = Matrix.Diagonal((-1, 1, 1))
+    out = {}
+    for k, v in pose.items():
+        if k == 'hips_loc':
+            out[k] = Vector((-v.x, v.y, v.z))
+            continue
+        k2 = k[:-2] + ('.R' if k.endswith('.L') else '.L') if k[-2:] in ('.L', '.R') else k
+        out[k2] = Mx @ v @ Mx
+    return out
+
+
+def common_actions(ready):
+    """所有兵種共用的動作; ready = 該兵種持械站姿"""
+    IDLE, LEVEL, FRONT, UP, CROUCH = pose_idle(), pose_arms_level(), pose_arms_level(True), pose_arms_up(), pose_crouch()
+    arm.animation_data_create()
+    make_action('Arms_Raise', [(1, IDLE), (8, LEVEL), (16, UP), (24, UP)])           # 舉手
+    make_action('Arms_Level', [(1, IDLE), (12, LEVEL), (20, LEVEL)])                 # 平舉手 (側平舉)
+    make_action('Arms_Front', [(1, IDLE), (12, FRONT), (20, FRONT)])                 # 平舉手 (前平舉)
+    make_action('Arms_Down', [(1, UP), (9, LEVEL), (16, IDLE), (24, IDLE)])          # 手放下
+    make_action('Crouch', [(1, IDLE), (14, CROUCH), (24, CROUCH)])                   # 蹲下
+    make_action('Idle', [(1, IDLE)])
+    make_action('TPose', [(1, {})])
+    make_action('Stand_Ready', [(1, ready)])
+    scene.frame_start, scene.frame_end = 1, 32
+    scene.frame_set(1)
 
 
 # ----------------------------------------------------------------------------
@@ -1580,13 +1340,15 @@ def trim_pattern():
     L(col, principled(m).inputs['Base Color'])
 
 
-def upgrade_materials():
+def upgrade_materials(extra=None):
     trim_pattern()
+    if extra:
+        extra()
     shade('trim', var=0.14, nscale=30, bump=0.9, bscale=1400, rvar=0.03, dirt=0.30, mud=0.55, ao=0.6, weave=360)
     shade('trimcloth', var=0.2, nscale=30, bump=0.9, bscale=1400, rvar=0.03, dirt=0.3, ao=0.6, weave=360)
     shade('linen', var=0.12, nscale=30, bump=0.8, bscale=1400, rvar=0.03, dirt=0.35, ao=0.7, weave=384)
     shade('skin', var=0.10, nscale=55, bump=0.35, bscale=1300, rvar=0.14, sss=0.03, ao=0.55, pores=1400, dirt=0.16)
-    for tag in FACE_TAGS:
+    for tag in FACE_TEX:
         shade('skin_' + tag, var=0.10, nscale=55, bump=0.22, bscale=1300, rvar=0.14, sss=0.03, ao=0.40, pores=1400, dirt=0.06,
               photo=FACE_TEX[tag])
     for n in ('lacq1', 'lacq2', 'lacq3'):
@@ -1624,17 +1386,15 @@ def upgrade_materials():
 # ----------------------------------------------------------------------------
 # 遊戲用貼圖: 展 UV -> 把程序化材質烘成貼圖 -> 換成貼圖材質後匯出 GLB
 # ----------------------------------------------------------------------------
-ATLAS = {   # 名稱: (貼圖邊長, 物件名稱開頭)
-    'Head_A': (2048, ('Head_A',)),              # 每張臉各自一組貼圖
-    'Head_B': (2048, ('Head_B',)),
-    'Head_C': (2048, ('Head_C',)),
-    'Body': (2048, ('UpperArm', 'Forearm', 'Hand', 'Fingers', 'Thumb', 'Thigh', 'Shin', 'Foot', 'Hips_Belt')),
-    'Armor': (4096, ('Torso', 'Pauldron', 'Tasset', 'Flap', 'Quiver_Strap')),
-    'Gear': (2048, ('Helmet', 'Plume', 'Quiver', 'Scabbard', 'RationBag')),
-    'Ge': (2048, ('Ge_Halberd',)),              # 武器各自一組貼圖, 可以單獨拿去用
-    'Crossbow': (2048, ('Crossbow',)),
-    'Sword': (1024, ('Sword',)),
-}
+ATLAS = {}   # 名稱: (貼圖邊長, 物件名稱開頭) —— 由各兵種腳本以 set_atlas() 填入
+HEAD_ATLAS = {'Head_A': (2048, ('Head_A',)), 'Head_B': (2048, ('Head_B',)), 'Head_C': (2048, ('Head_C',))}   # 每張臉各自一組貼圖
+
+
+def set_atlas(atlas, heads=True):
+    ATLAS.clear()
+    if heads:
+        ATLAS.update(HEAD_ATLAS)
+    ATLAS.update(atlas)
 
 
 def show_face(tag):
@@ -1728,7 +1488,7 @@ def bake_textures(samples=24):
             imgs = {}
             for kind in ('color', 'orm', 'normal'):
                 img = bpy.data.images.load(os.path.join(cache, f'{gname}_{kind}.png'))
-                img.name = f'WeiWuzu_{gname}_{kind}'
+                img.name = f'{PREFIX}_{gname}_{kind}'
                 if kind != 'color':
                     img.colorspace_settings.name = 'Non-Color'
                 img.pack()
@@ -1742,7 +1502,7 @@ def bake_textures(samples=24):
         mats = {m for o in obs for m in o.data.materials}
         imgs = {}
         for kind in ('color', 'orm', 'normal'):
-            img = bpy.data.images.new(f'WeiWuzu_{gname}_{kind}', size, size, alpha=False)
+            img = bpy.data.images.new(f'{PREFIX}_{gname}_{kind}', size, size, alpha=False)
             if kind != 'color':
                 img.colorspace_settings.name = 'Non-Color'
             imgs[kind] = img
@@ -1777,7 +1537,7 @@ def bake_textures(samples=24):
 def use_baked_materials(baked):
     for gname, (size, prefixes) in ATLAS.items():
         imgs = baked[gname]
-        m = bpy.data.materials.new('WeiWuzu_' + gname)
+        m = bpy.data.materials.new(PREFIX + '_' + gname)
         b = principled(m)
         nt = m.node_tree
         L = nt.links.new
@@ -1805,54 +1565,60 @@ def use_baked_materials(baked):
             me.update()
 
 
-if __name__ == '__main__':
+def export_glb(path, obs, yup=True, anim=True):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in obs:
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_animations=anim,
+                              export_animation_mode='ACTIONS', export_yup=yup,
+                              export_image_format='JPEG', export_jpeg_quality=88)
+    print('exported', os.path.relpath(path, OUT_DIR), flush=True)
+
+
+SWORD_HAND = Matrix(((1, 0, 0, 0), (0, 0, 1, 0.085), (0, -1, 0, 0), (0, 0, 0, 1)))    # 劍: 握把中心在原點, 劍身朝骨頭 +Y
+
+
+def finish(base, weapons, weapon_files, export_heads=True, shade_extra=None, cached=()):
+    """存 .blend (程序化材質) -> 烘貼圖 -> 匯出 GLB。
+    base: 檔名 (base.blend / base.glb / renders/_full_base.glb); weapons: 不放進主檔的武器物件名稱;
+    weapon_files: [(物件, 檔名, M)] 單獨匯出的武器, M = None 時用所掛骨頭的區域座標, 否則先套 M;
+    cached: 沿用 tex_cache 既有貼圖的圖集 (和別的兵種共用的臉、劍)"""
     tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons)
     print('objects', len([o for o in bpy.data.objects if o.type == 'MESH']), 'tris', tris, 'bones', len(arm_data.bones))
-    upgrade_materials()
+    upgrade_materials(shade_extra)
     unwrap_all()
     show_face('A')
-    blend = os.path.join(OUT_DIR, 'wei_wuzu.blend')
+    blend = os.path.join(OUT_DIR, base + '.blend')
     bpy.ops.wm.save_as_mainfile(filepath=blend)          # .blend 保留程序化材質
     print('saved', blend)
     if os.environ.get('NOBAKE'):
-        sys.exit(0)
+        return
     for o in bpy.data.objects:
         o.hide_viewport = False
+    if cached and not os.environ.get('BAKE_ONLY'):
+        os.environ['BAKE_ONLY'] = ','.join(g for g in ATLAS if g not in cached)
     use_baked_materials(bake_textures(int(os.environ.get('BAKE_SPP', '24'))))
     for o in bpy.data.objects:
         o.hide_viewport = o.hide_render = False
-    WEAPONS = ('Ge_Halberd', 'Crossbow', 'Sword')
-
-    def export(path, obs, yup=True, anim=True):
-        bpy.ops.object.select_all(action='DESELECT')
-        for o in obs:
-            o.select_set(True)
-        bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_animations=anim,
-                                  export_animation_mode='ACTIONS', export_yup=yup,
-                                  export_image_format='JPEG', export_jpeg_quality=88)
-        print('exported', os.path.relpath(path, OUT_DIR), flush=True)
-
     meshes = [o for o in bpy.data.objects if o.type == 'MESH']
-    os.makedirs(os.path.join(OUT_DIR, 'renders'), exist_ok=True)
-    os.makedirs(os.path.join(OUT_DIR, 'weapons'), exist_ok=True)
-    os.makedirs(os.path.join(OUT_DIR, 'heads'), exist_ok=True)
+    for d in ('renders', 'weapons', 'heads'):
+        os.makedirs(os.path.join(OUT_DIR, d), exist_ok=True)
     arm.hide_render = False
-    export(os.path.join(OUT_DIR, 'renders', '_full.glb'), [arm] + meshes)                      # 全部疊在一起, 只給預覽圖用
-    # 主檔: 身體 + 盔甲 + 兜鍪 + 預設的臉 Head_A; 不含武器
-    export(os.path.join(OUT_DIR, 'wei_wuzu.glb'), [arm] + [o for o in meshes if o.name not in WEAPONS + ('Head_B', 'Head_C')])
-    # 臉: 同一副骨架 + 那張臉的蒙皮網格 (骨頭名稱和主檔相同, 換臉 = 換掉 Head_* 這個網格)
-    for tag in FACE_TAGS:
-        export(os.path.join(OUT_DIR, 'heads', f'head_{tag.lower()}.glb'), [arm, bpy.data.objects['Head_' + tag]], anim=False)
+    export_glb(os.path.join(OUT_DIR, 'renders', '_full.glb' if base == 'wei_wuzu' else f'_full_{base}.glb'), [arm] + meshes)   # 全部疊在一起, 只給預覽圖用
+    # 主檔: 身體 + 衣甲 + 盔 + 預設的臉 Head_A; 不含武器
+    export_glb(os.path.join(OUT_DIR, base + '.glb'), [arm] + [o for o in meshes if o.name not in tuple(weapons) + ('Head_B', 'Head_C')])
+    if export_heads:   # 臉: 同一副骨架 + 那張臉的蒙皮網格 (骨頭名稱和主檔相同, 換臉 = 換掉 Head_* 這個網格)
+        for tag in FACE_TAGS:
+            export_glb(os.path.join(OUT_DIR, 'heads', f'head_{tag.lower()}.glb'), [arm, bpy.data.objects['Head_' + tag]], anim=False)
     # 武器單獨匯出: 座標就是所掛骨頭的區域座標, 放到該骨頭底下、位移旋轉歸零即可對位
-    HAND = Matrix(((1, 0, 0, 0), (0, 0, 1, 0.085), (0, -1, 0, 0), (0, 0, 0, 1)))                # 劍: 握把中心在原點, 劍身朝骨頭 +Y
-    for oname, fname, hand in (('Ge_Halberd', 'ge_halberd', False), ('Crossbow', 'crossbow', False),
-                               ('Sword', 'sword_sheathed', False), ('Sword', 'sword', True)):
+    for oname, fname, M in weapon_files:
         ob = bpy.data.objects[oname]
         b = arm_data.bones[ob.parent_bone]
         me = ob.data.copy()
         to_world = T(b.head_local)
-        me.transform((HAND @ MS.inverted() @ to_world) if hand else (b.matrix_local.inverted() @ to_world))
+        me.transform((M @ to_world) if M is not None else (b.matrix_local.inverted() @ to_world))
         tmp = bpy.data.objects.new(fname, me)
         scene.collection.objects.link(tmp)
-        export(os.path.join(OUT_DIR, 'weapons', fname + '.glb'), [tmp], yup=False, anim=False)
+        export_glb(os.path.join(OUT_DIR, 'weapons', fname + '.glb'), [tmp], yup=False, anim=False)
         bpy.data.objects.remove(tmp)
+    print('DONE', flush=True)

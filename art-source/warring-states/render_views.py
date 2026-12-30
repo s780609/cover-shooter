@@ -1,5 +1,5 @@
 """算出三視圖 / 姿勢預覽圖。 用法: python render_views.py [action] [frame] [tag] [views]
-環境變數: GLB=1 改算 wei_wuzu.glb (或給檔名), CLAY=1 素色, RES 寬度, SPP 取樣數, ORTHO 正交視野(公尺), CZ/CX 視野中心, HIDE 以逗號分隔要隱藏的物件, FACE=A/B/C 選臉, CLOSE=1 頭部特寫"""
+環境變數: BLEND=檔名 (預設 wei_wuzu.blend), GLB=1 改算 wei_wuzu.glb (或給檔名), CLAY=1 素色, RES 寬度, SPP 取樣數, ORTHO 正交視野(公尺), CZ/CX/CY 視野中心, HIDE 以逗號分隔要隱藏的物件, FACE=A/B/C 選臉, CLOSE=1 頭部特寫"""
 import bpy, sys, os
 from math import radians
 from mathutils import Vector
@@ -18,7 +18,7 @@ if os.environ.get('GLB'):                       # 檢查匯出的 GLB (烘好的
     g = os.environ['GLB']
     bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, 'wei_wuzu.glb' if g == '1' else g))
 else:
-    bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, 'wei_wuzu.blend'))
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, os.environ.get('BLEND', 'wei_wuzu.blend')))
 scene = bpy.context.scene
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 arm.hide_render = True
@@ -128,8 +128,8 @@ VIEWS = {  # 相機方向 (從主體指向相機)
 os.makedirs(os.path.join(HERE, 'renders'), exist_ok=True)
 for v in views:
     d = Vector(VIEWS[v]).normalized()
-    target = Vector((CX, 0, CZ))
-    cam.location = target + d * 10
+    target = Vector((CX, float(os.environ.get('CY', '0.0')), CZ))
+    cam.location = target + d * 14
     cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
     side = Vector((0, 0, 1)).cross(d).normalized()
     kd = (d * 0.6 - side * 0.8 + Vector((0, 0, 0.85))).normalized()       # 主光: 相機左上方
