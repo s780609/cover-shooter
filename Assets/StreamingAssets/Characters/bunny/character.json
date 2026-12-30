@@ -5,7 +5,7 @@
   "duck":     { "height": 2.0, "pivotX": 0.592, "pivotY": 0.625 },
   "upperArm": { "height": 0.50, "pivotX": 0.5, "pivotY": 0.93 },
   "forearm":  { "height": 0.62, "pivotX": 0.5, "pivotY": 0.95 },
-  "gun":      { "height": 1.0, "pivotX": 0.536, "pivotY": 0.21 },
+  "gun":      { "height": 0.75, "pivotX": 0.746, "pivotY": 0.141 },
   "magazine": { "height": 0.38, "pivotX": 0.5, "pivotY": 0.50 },
   "muzzleFlash": { "height": 0.70, "pivotX": 0.5, "pivotY": 0.0 },
 
@@ -15,7 +15,7 @@
   "waistY": 0.9,
   "bend": 9,
 
-  "restGrip": { "x": 0.42, "y": -0.5 },
+  "restGrip": { "x": 0.38, "y": -0.48 },
   "restGunAngle": 8,
   "reloadGunAngle": -28,
   "restArm": true,
@@ -26,7 +26,7 @@
   "groundY": -1.25,
 
   "muzzle": { "x": 0.01, "y": 0.78 },
-  "magazineWell": { "x": -0.12, "y": 0.15 },
-  "supportHand": { "x": 0.0, "y": 0.35 },
+  "magazineWell": { "x": 0.13, "y": 0.248 },
+  "supportHand": { "x": 0.0, "y": 0.02 },
   "ejectPort": { "x": 0.1, "y": 0.45 }
 }
