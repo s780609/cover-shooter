@@ -174,7 +174,7 @@ namespace CoverShooter.Game
             tracers.SpawnLine((muzzle + aim) / 2f, angle, delta.magnitude, 0.05f, 0.06f, new Color(1f, 0.93f, 0.65f, 0.8f));
 
             // 彈殼從槍的右側彈出去，邊飛邊轉
-            Vector2 right = Quaternion.Euler(0f, 0f, view.GunAngle) * Vector2.right;
+            Vector2 right = view.EjectDirection;
             Vector2 velocity = right * Random.Range(2.2f, 3.4f) + Vector2.up * Random.Range(1.6f, 2.8f);
             shells.SpawnSpinning(view.EjectPort, velocity, 0.6f, 14f, -Random.Range(500f, 1000f));
         }

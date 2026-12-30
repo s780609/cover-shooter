@@ -9,7 +9,11 @@
   "magazine": { "height": 0.38, "pivotX": 0.5, "pivotY": 0.50 },
   "muzzleFlash": { "height": 0.70, "pivotX": 0.5, "pivotY": 0.0 },
 
-  "aimGrip": { "x": 0.32, "y": 1.1 },
+  "aimGrip": { "x": 0.52, "y": 1.3 },
+  "aimArm": true,
+  "aimShoulder": { "x": 0.24, "y": 1.33 },
+  "waistY": 0.87,
+  "bend": 9,
 
   "restGrip": { "x": 0.42, "y": -0.5 },
   "restGunAngle": 8,

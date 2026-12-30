@@ -9,7 +9,7 @@ namespace CoverShooter.Core
     public sealed class FireMotion
     {
         /// <summary>連射時槍最多抬高多少（遊戲單位）。</summary>
-        public const float MaxRise = 0.07f;
+        public const float MaxRise = 0.1f;
 
         private const float KickDecay = 11f;
         private const float HeatPerShot = 0.2f;
@@ -20,7 +20,7 @@ namespace CoverShooter.Core
         private int shots;
 
         /// <summary>槍沿著槍管往後退多少。</summary>
-        public float Back => 0.14f * kick;
+        public float Back => 0.2f * kick;
 
         /// <summary>槍在畫面上抬高多少。</summary>
         public float Rise => MaxRise * heat;
@@ -29,7 +29,16 @@ namespace CoverShooter.Core
         public float Twist => kick <= 0f ? 0f : (shots % 2 == 0 ? -1f : 1f) * (1.2f + 2.3f * heat) * kick;
 
         /// <summary>身體被後座力往下壓多少。</summary>
-        public float BodyPush => 0.035f * kick + 0.02f * heat;
+        public float BodyPush => 0.07f * kick + 0.03f * heat;
+
+        /// <summary>上半身被槍托頂得往持槍那一側轉幾度（逆時針為正，所以是負的）。</summary>
+        public float Lean => -(4.5f * kick + 2f * heat);
+
+        /// <summary>上半身被壓扁的比例；1 是沒有變形。</summary>
+        public float Squash => 1f - 0.045f * kick;
+
+        /// <summary>這一刻該不該換成 fire 圖：比火光久一點，比兩發的間隔短。</summary>
+        public bool Recoiling => kick > 0.3f;
 
         public bool FlashVisible => sinceShot < FlashSeconds;
 

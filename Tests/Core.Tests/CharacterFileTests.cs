@@ -13,7 +13,7 @@ namespace CoverShooter.Tests
     {
         private static readonly string[] Parts = { "upper_arm", "forearm", "gun", "magazine", "muzzle_flash", "shell" };
         /// <summary>整個身體的圖，可以是 PNG 或 GIF。</summary>
-        private static readonly string[] Bodies = { "peek", "duck", "reload" };
+        private static readonly string[] Bodies = { "peek", "fire", "duck", "reload" };
         private static readonly string[] DefaultImages = { "peek", "duck", "upper_arm", "forearm", "gun", "magazine" };
         private static readonly JsonSerializerOptions Options = new JsonSerializerOptions
         {
@@ -70,7 +70,7 @@ namespace CoverShooter.Tests
                     Assert.That(rig.forearmLength, Is.GreaterThan(0f), $"{name} forearmLength");
                     foreach ((string part, PartRig value) in new[]
                     {
-                        ("peek", rig.peek), ("duck", rig.duck), ("reload", rig.reload), ("upperArm", rig.upperArm),
+                        ("peek", rig.peek), ("fire", rig.fire), ("duck", rig.duck), ("reload", rig.reload), ("upperArm", rig.upperArm),
                         ("forearm", rig.forearm), ("gun", rig.gun), ("magazine", rig.magazine),
                         ("muzzleFlash", rig.muzzleFlash), ("shell", rig.shell),
                     })

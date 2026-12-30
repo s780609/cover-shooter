@@ -162,6 +162,7 @@
 | 檔名 | 什麼時候出現 | 沒有這張圖時 |
 |---|---|---|
 | `peek.png` 或 `peek.gif` | 探頭射擊 | 不能省略 |
+| `fire.png` 或 `fire.gif` | 每開一槍的那一瞬間（後座力） | 用 `peek`，由程式做後座力 |
 | `duck.png` 或 `duck.gif` | 縮回掩體 | 用 `peek`，整個人往下沉 |
 | `reload.gif` 或 `reload.png` | 換彈 | 用 `duck`，由程式擺手臂、槍和彈匣 |
 
@@ -196,7 +197,7 @@
 | 欄位 | 意思 | 預設 |
 |---|---|---|
 | `scale` | 整個角色放大幾倍 | 1 |
-| `peek`、`duck`、`reload`、`gun`、`magazine`、`upperArm`、`forearm` | 對應每張圖。`height` 是這張圖在遊戲裡的高度，0 表示自動；`pivotX`、`pivotY` 是對位點在圖上的位置，0 到 1，從左下角算 | 身體是底邊中央 |
+| `peek`、`fire`、`duck`、`reload`、`gun`、`magazine`、`upperArm`、`forearm` | 對應每張圖。`height` 是這張圖在遊戲裡的高度，0 表示自動；`pivotX`、`pivotY` 是對位點在圖上的位置，0 到 1，從左下角算 | 身體是底邊中央 |
 | `groundY` | 腳底在身體圖片上的高度，從對位點算；丟掉的舊彈匣也掉到這裡 | 0 |
 | `aimGrip` | 探頭時，槍的握把在身體上的位置 | (0.5, 1.75) |
 | `restGrip` | 縮回時，槍的握把在身體上的位置 | (0.27, 1.12) |
@@ -211,6 +212,9 @@
 | `muzzleFlash`、`shell` | 火光和彈殼的圖，寫法和上面每張圖一樣。火光預設高 1.2、對位點在底邊中央；彈殼預設高 0.24 | |
 | `aimArm` | 探頭的身體圖**沒有畫**拿槍的手時設成 `true`，遊戲會用 `upper_arm` 和 `forearm` 從肩膀接到槍上，手就會跟著槍動 | false |
 | `aimShoulder` | `aimArm` 用的肩膀位置 | (0.3, 2.2) |
+| `aimGun` | 探頭的身體圖**已經把槍畫在手上**時設成 `false`，遊戲就不再疊一把槍；瞄左邊時整個人會左右翻面 | true |
+| `aimGunAngle` | `aimGun` 是 `false` 時，圖上那把槍的角度 | 0 |
+| `waistY`、`bend` | 探頭時從 `waistY`（腰的高度）分成上下半身，上半身跟著瞄準轉，最多轉 `bend` 度，開火時也會被後座力頂一下。`bend` 是 0 就不分 | 0、0 |
 | `restArm` | 縮回的身體圖**已經畫了**兩隻手時設成 `false`，遊戲就不再疊一隻會動的手，換彈時只有槍和彈匣在動 | true |
 
 沒有 `gun.png` 的角色，子彈還是從 `aimGrip` 加上 `muzzle` 的位置飛出去；槍畫在身體圖裡的話，把 `aimGrip` 調到槍口附近、`muzzle` 設成 0 就會對上。
@@ -218,7 +222,7 @@
 ### 動作寫在哪裡
 
 - [`PlayerView.cs`](Assets/Scripts/Game/PlayerView.cs)：什麼時候用哪張圖、瞄準、受擊閃紅，把下面兩個動作套到圖上。
-- [`FireMotion.cs`](Assets/Scripts/Core/FireMotion.cs)：射擊動作。每一發槍往後頂再彈回、整個人被壓一下、槍口閃火光、彈出彈殼；連射時槍口慢慢抬高、左右晃，停火後歸位。
+- [`FireMotion.cs`](Assets/Scripts/Core/FireMotion.cs)：射擊動作。每一發槍往後頂再彈回、上半身被頂得歪一下、整個人被壓一下、槍口閃火光、彈出彈殼；連射時槍口慢慢抬高、左右晃，停火後歸位。
 - [`ReloadMotion.cs`](Assets/Scripts/Core/ReloadMotion.cs)：沒有 `reload` 圖時的換彈動作，依序是槍傾斜、抽出舊彈匣丟掉、伸手到 `pouch` 拿新的、彈匣在手上轉一圈、裝上拍緊、槍擺正。
 - [`Tools/build_characters.py`](Tools/build_characters.py)：部署時把 GIF 拆成遊戲讀得懂的格子圖。
 

@@ -49,6 +49,22 @@ namespace CoverShooter.Tests
         }
 
         [Test]
+        public void Fire_ThrowsTheUpperBodyBack_AndItRecoversBeforeTheNextShot()
+        {
+            FireMotion motion = After(1);
+            Assert.That(motion.Lean, Is.LessThan(-4f), "要一眼看得出身體被頂了一下");
+            Assert.That(motion.Squash, Is.LessThan(0.97f));
+            Assert.That(motion.Recoiling, Is.True);
+
+            motion.Update(0.1f);
+            Assert.That(motion.Recoiling, Is.False, "下一發之前要回到瞄準的圖，連射才會一頓一頓");
+            Assert.That(motion.Squash, Is.EqualTo(1f));
+
+            motion.Update(1f);
+            Assert.That(motion.Lean, Is.EqualTo(0f));
+        }
+
+        [Test]
         public void Flash_ShowsOnlyForAMoment()
         {
             FireMotion motion = After(1);

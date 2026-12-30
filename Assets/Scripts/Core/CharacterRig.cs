@@ -60,6 +60,8 @@ namespace CoverShooter.Core
         public float scale = 1f;
 
         public PartRig peek = new PartRig { pivotY = 0f };
+        /// <summary>開火那一瞬間的身體；沒有 fire 圖就只用 peek 搭配程式的後座力。</summary>
+        public PartRig fire = new PartRig { pivotY = 0f };
         public PartRig duck = new PartRig { pivotY = 0f };
         public PartRig reload = new PartRig { pivotY = 0f };
         public PartRig upperArm = new PartRig { pivotY = 0.75f };
@@ -72,6 +74,15 @@ namespace CoverShooter.Core
 
         /// <summary>探頭時，槍的握把在身體上的位置。</summary>
         public Point2 aimGrip = new Point2 { x = 0.5f, y = 1.75f };
+
+        /// <summary>探頭的身體圖已經把槍畫在手上時設成 false，遊戲就不再疊一把槍。</summary>
+        public bool aimGun = true;
+        /// <summary>aimGun 是 false 時，圖上那把槍的角度；0 是槍口朝上，往右歪是負的。</summary>
+        public float aimGunAngle;
+        /// <summary>腰的高度：探頭時從這裡分成上下半身，上半身跟著瞄準和後座力轉。</summary>
+        public float waistY;
+        /// <summary>瞄準最旁邊時上半身轉幾度；0 表示不分上下半身。</summary>
+        public float bend;
 
         /// <summary>縮回時，槍的握把在身體上的位置。</summary>
         public Point2 restGrip = new Point2 { x = 0.27f, y = 1.12f };

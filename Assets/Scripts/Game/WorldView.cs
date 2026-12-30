@@ -79,7 +79,7 @@ namespace CoverShooter.Game
         /// <summary>彈殼彈出來的位置（遊戲座標）和槍的角度（0 是槍口朝上）。</summary>
         public Vector2 EjectPort => player.EjectPort + StageOffset;
 
-        public float GunAngle => player.GunAngle;
+        public Vector2 EjectDirection => player.EjectDirection;
 
         public Sprite ShellSprite { get; }
 
