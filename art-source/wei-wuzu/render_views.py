@@ -1,5 +1,5 @@
 """算出三視圖 / 姿勢預覽圖。 用法: python render_views.py [action] [frame] [tag] [views]
-環境變數: RES 寬度, SPP 取樣數, ORTHO 正交視野(公尺), CZ/CX 視野中心, HIDE 以逗號分隔要隱藏的物件, CLOSE=1 頭部特寫"""
+環境變數: GLB=1 改算 wei_wuzu.glb (或給檔名), CLAY=1 素色, RES 寬度, SPP 取樣數, ORTHO 正交視野(公尺), CZ/CX 視野中心, HIDE 以逗號分隔要隱藏的物件, FACE=A/B/C 選臉, CLOSE=1 頭部特寫"""
 import bpy, sys, os
 from math import radians
 from mathutils import Vector
@@ -13,10 +13,18 @@ views = args[3].split(',') if len(args) > 3 else ['front', 'side', 'back']
 RES = int(os.environ.get('RES', '900'))
 SPP = int(os.environ.get('SPP', '48'))
 
-bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, 'wei_wuzu.blend'))
+if os.environ.get('GLB'):                       # 檢查匯出的 GLB (烘好的貼圖) 而不是 .blend
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    g = os.environ['GLB']
+    bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, 'wei_wuzu.glb' if g == '1' else g))
+else:
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, 'wei_wuzu.blend'))
 scene = bpy.context.scene
-arm = bpy.data.objects['WeiWuzu_Rig']
+arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 arm.hide_render = True
+for o in bpy.data.objects:                      # FACE=A/B/C 選一張臉 (預設 A)
+    if o.name.startswith('Head_'):
+        o.hide_render = o.name != 'Head_' + os.environ.get('FACE', 'A')
 for n in os.environ.get('HIDE', '').split(','):
     if n in bpy.data.objects:
         bpy.data.objects[n].hide_render = True
@@ -30,6 +38,11 @@ except Exception as e:
 scene.frame_set(frame)
 
 scene.render.engine = 'CYCLES'
+if os.environ.get('CLAY'):                      # 只看形體和姿勢: 全部換成素色, 算得快
+    clay = bpy.data.materials.new('Clay')
+    clay.use_nodes = True
+    next(n for n in clay.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (0.5, 0.45, 0.4, 1)
+    bpy.context.view_layer.material_override = clay
 scene.cycles.samples = SPP
 scene.cycles.use_denoising = True
 scene.cycles.device = 'CPU'
