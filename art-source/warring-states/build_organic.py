@@ -534,6 +534,88 @@ def build_bracer():
     print('bracer', len(v), len(f))
 
 
+# =============================================================================
+# 赤腳 + 草鞋 (左腳, 世界座標)
+# =============================================================================
+SOLE = 0.013
+TOES = [((-0.027, -0.118, 0.021), (-0.030, -0.176, 0.016), 0.0150, 0.0125), ((-0.007, -0.128, 0.019), (-0.009, -0.181, 0.013), 0.0105, 0.0088),
+        ((0.009, -0.126, 0.018), (0.010, -0.172, 0.012), 0.0098, 0.0082), ((0.023, -0.119, 0.017), (0.025, -0.159, 0.011), 0.0092, 0.0076),
+        ((0.036, -0.108, 0.016), (0.039, -0.143, 0.010), 0.0086, 0.0070)]
+
+
+def barefoot(x, Y, Zf):
+    d = cap(x, Y, Zf, (0, 0.010, 0.085), (0, 0.004, 0.260), 0.034, 0.040)                         # 踝 / 脛
+    d = smin(d, ell(x, Y, Zf, (0.001, 0.038, 0.042), (0.031, 0.040, 0.043)), 0.022)               # 踵
+    d = smin(d, sph(x, Y, Zf, (0.034, 0.014, 0.080), 0.013), 0.012)                               # 外踝
+    d = smin(d, sph(x, Y, Zf, (-0.033, 0.006, 0.088), 0.013), 0.012)                              # 內踝
+    d = smin(d, cap(x, Y, Zf, (0, 0.002, 0.082), (0.002, -0.098, 0.036), 0.035, 0.026), 0.022)    # 腳背
+    d = smin(d, ell(x, Y, Zf, (0.006, -0.040, 0.026), (0.036, 0.078, 0.026)), 0.020)              # 足弓外側
+    d = smin(d, ell(x, Y, Zf, (0.004, -0.108, 0.021), (0.046, 0.036, 0.020)), 0.018)              # 蹠球
+    d = d + 0.010 * gauss(L(x + 0.030, (Y + 0.035) * 0.6, Zf - 0.004), 0.022)                     # 足弓內凹
+    for a, b, ra, rb in TOES:
+        t = cap(x, Y, Zf, a, b, ra, rb)
+        t = smin(t, sph(x, Y, Zf, (b[0], b[1] + 0.003, b[2] - 0.001), rb * 1.10), 0.004)          # 趾腹
+        d = smin(d, t, 0.0055)
+    d = d + 0.0007 * fbm(x, Y, Zf, 70, 2, 7.0)
+    return smax(d, -Zf, 0.003)
+
+
+def sandal_foot(X, Y, Z, parts=None):
+    x = X - HIPX
+    Zf = Z - SOLE
+    foot = barefoot(x, Y, Zf)
+    out2 = smin(L(x, Y - 0.036) - 0.034, ell(x, Y, 0 * Z, (0.005, -0.090, 0.0), (0.052, 0.098, 1.0)), 0.035)   # 鞋底輪廓
+    weave = 0.0011 * np.sin(Y * 300 + 1.5 * np.sin(x * 60))                                       # 橫向編的草繩
+    sole = np.maximum(out2 - 0.004 + weave, np.abs(Z - SOLE / 2) - SOLE / 2 + 0.6 * weave)
+    shell = np.abs(foot - 0.0026) - 0.0026                                                         # 貼著腳的繩帶
+    twist = 0.0006 * np.sin((x - Y + Z) * 380)
+    toe_band = np.maximum(shell, np.abs(Y + 0.100 + 0.25 * x) - 0.0060)                           # 橫過前掌的帶
+    up = Zf > 0.012
+    cross = []
+    for sg in (1, -1):                                                                             # 腳背上交叉的兩道繩
+        n = np.array((sg * 0.62, 0.70, 0.36)); n /= np.linalg.norm(n)
+        dd = (x * n[0] + (Y + 0.030) * n[1] + (Zf - 0.062) * n[2])
+        cross.append(np.where(up, np.maximum(shell, np.abs(dd) - 0.0042), 1.0))
+    ankle = np.maximum(shell, np.abs(Zf - 0.100 + 0.30 * (Y - 0.01)) - 0.0048)                    # 繞踝的繩
+    heel = np.where(Y > 0.030, np.maximum(shell, np.abs(x) - 0.0048), 1.0)                         # 踵後往下的繩
+    heel = np.where(Zf < 0.090, heel, 1.0)
+    rope = np.minimum(np.minimum(np.minimum(toe_band, cross[0]), np.minimum(cross[1], ankle)), heel)
+    rope = rope + twist * sstep(0.004, 0.0, rope)
+    rope = np.maximum(rope, -Zf + 0.001)
+    knot = sph(x, Y, Zf, (0.002, -0.031, 0.112), 0.0070)
+    rope = np.minimum(rope, knot)
+    straw = np.minimum(sole, rope)
+    d = smin(foot, straw, 0.0012)
+    d = smax(d, Z - 0.205, 0.002)
+    if parts is not None:
+        nail = np.full_like(d, 1.0)
+        for a, b, ra, rb in TOES:
+            nail = np.minimum(nail, ell(x, Y, Zf, (b[0], b[1] + 0.004, b[2] + rb * 0.75), (rb * 0.75, rb * 0.95, rb * 0.55)))
+        parts.update(straw=straw, nail=nail, foot=foot)
+    return d
+
+
+def build_foot():
+    v, f = mesh(sandal_foot, (HIPX - 0.070, -0.205, -0.002), (HIPX + 0.070, 0.095, 0.210), 0.0008)
+    print('foot raw', len(v), len(f))
+    v, f = decimate(v, f, 24000)
+    c = v[f].mean(axis=1)
+    p = {}
+    sandal_foot(c[:, 0], c[:, 1], c[:, 2], p)
+    mat = (p['straw'] < p['foot'] + 0.0006).astype(np.int32)
+    q = {}
+    sandal_foot(v[:, 0], v[:, 1], v[:, 2], q)
+    zf = v[:, 2] - SOLE
+    red = 0.30 * gauss(zf, 0.012) + 0.25 * sstep(-0.110, -0.150, v[:, 1])                           # 腳底邊緣與趾尖偏紅
+    col = skin_colors(v, red)
+    nail = sstep(0.0012, -0.0006, q['nail'])[:, None]
+    col = col * (1 - nail) + np.array((0.52, 0.40, 0.33), dtype=F) * nail
+    dirt = (0.35 * sstep(0.05, 0.0, zf) * (0.6 + 0.4 * fbm(v[:, 0], v[:, 1], v[:, 2], 60, 2, 3.0)))[:, None]
+    col = col * (1 - dirt) + np.array((0.16, 0.12, 0.09), dtype=F) * dirt
+    np.savez_compressed(os.path.join(OUT, 'foot.npz'), v=v, f=f, mat=mat, col=np.clip(col, 0, 1).astype(F))
+    print('foot', len(v), len(f), 'straw faces', int(mat.sum()))
+
+
 if __name__ == '__main__':
     which = [a for a in sys.argv[1:] if not a.startswith('-')] or ['head', 'hair', 'arm', 'hand', 'boot', 'bracer']
     for w in which:

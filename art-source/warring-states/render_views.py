@@ -21,20 +21,29 @@ else:
     bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, os.environ.get('BLEND', 'wei_wuzu.blend')))
 scene = bpy.context.scene
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
-arm.hide_render = True
-for o in bpy.data.objects:                      # FACE=A/B/C 選一張臉 (預設 A)
-    if o.name.startswith('Head_'):
-        o.hide_render = o.name != 'Head_' + os.environ.get('FACE', 'A')
-for n in os.environ.get('HIDE', '').split(','):
-    if n in bpy.data.objects:
-        bpy.data.objects[n].hide_render = True
-act = bpy.data.actions[action]
-arm.animation_data.action = act
-try:
-    if arm.animation_data.action_slot is None and act.slots:
-        arm.animation_data.action_slot = act.slots[0]
-except Exception as e:
-    print('slot', e)
+ASIS = bool(os.environ.get('ASIS'))            # ASIS=1: 檔案裡的姿勢和顯示狀態原樣照算 (組合場景用)
+if not ASIS:
+    arm.hide_render = True
+    for o in bpy.data.objects:                      # FACE=A/B/C 選一張臉 (預設 A)
+        if o.name.startswith('Head_'):
+            o.hide_render = o.name != 'Head_' + os.environ.get('FACE', 'A')
+    if os.environ.get('ONLY'):                      # ONLY=清單.json:兵種 —— 只顯示該兵種的零件 (臉另由 FACE 決定)
+        import json
+        _f, _u = os.environ['ONLY'].split(':')
+        _keep = set(json.load(open(os.path.join(HERE, _f)))[_u])
+        for o in bpy.data.objects:
+            if o.type == 'MESH' and not o.name.startswith('Head_'):
+                o.hide_render = o.name not in _keep
+    for n in os.environ.get('HIDE', '').split(','):
+        if n in bpy.data.objects:
+            bpy.data.objects[n].hide_render = True
+    act = bpy.data.actions[action]
+    arm.animation_data.action = act
+    try:
+        if arm.animation_data.action_slot is None and act.slots:
+            arm.animation_data.action_slot = act.slots[0]
+    except Exception as e:
+        print('slot', e)
 scene.frame_set(frame)
 
 scene.render.engine = 'CYCLES'

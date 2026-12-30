@@ -308,7 +308,7 @@ build_side(-1)
 
 if CHE:                                                                                              # 車左 (射手) 不戴盔: 束髮髻; 背箭箙; 持弓
     P = part('Hair', 'head', 'Gear')
-    hair_topknot(P, HM, HY)
+    hair_fitted(P)
     P = part('Quiver_Strap', 'chest', 'Gear')
     quiver_strap(P, 'leather', 0.0165)
     P = part('Quiver', 'quiver', 'Gear')

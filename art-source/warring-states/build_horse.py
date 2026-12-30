@@ -8,11 +8,17 @@
            f_upper f_fore f_cannon f_pastern (.L .R 前肢: 肩-肘-腕-球節) / h_thigh h_gaskin h_cannon h_pastern (.L .R 後肢: 髖-膝-飛節-球節)
 部件: Horse (馬身) / Mane (鬃與額毛) / Tail (尾) / Harness (鞍轡, 可隱藏) / Reins (由銜到衡的轡繩, 可隱藏)
 動作: Idle / Walk (32 格循環) / Gallop (16 格循環)
+
+UNIT=armored python build_horse.py  ->  horse_armored.blend / horse_armored.glb  (重騎兵的披甲戰馬; 馬甲與鞍具寫在 horse_barding.py)
+    同一匹馬身和貼圖, 多兩根骨頭: saddle (騎者的坐點) / rein (韁繩末端, 有騎者時移到他的左手)
+    部件: Chamfron (面簾) / Crinet (頸甲) / Peytral (當胸) / Crupper (搭後) / Saddle (鞍與鞍韉) / Tack (轡頭、肚帶) / Reins (韁繩) / WrapTail (束尾)
 """
 import soldier_core as core
 from soldier_core import *
 from soldier_core import _finish
 import horse_sdf as H
+
+ARMORED = os.environ.get('UNIT') == 'armored'    # UNIT=armored: 重騎兵的披甲戰馬 (同一匹馬身, 換成面簾、頸甲、當胸、搭後與鞍)
 
 J = {k: Vector(v) for k, v in H.J.items()}
 BONES.clear()
@@ -187,101 +193,110 @@ for k in range(150):
 # ----------------------------------------------------------------------------
 # 鞍轡 (貼著馬身的皮帶, 用同一套權重蒙皮)
 # ----------------------------------------------------------------------------
-P = part('Harness', group='Gear', wfn=horse_w)
-# 鞍墊 (氈)
-NY, NT_ = 15, 25
-grid = []
-for y in [-0.335 + 0.55 * i / (NY - 1) for i in range(NY)]:
-    q, n = surf((0, y, 1.08), [Vector((sin(radians(-66 + 132 * j / (NT_ - 1))), 0, cos(radians(-66 + 132 * j / (NT_ - 1))))) for j in range(NT_)], 0.013)
-    grid.append(q)
+if not ARMORED:
+    P = part('Harness', group='Gear', wfn=horse_w)
+    # 鞍墊 (氈)
+    NY, NT_ = 15, 25
+    grid = []
+    for y in [-0.335 + 0.55 * i / (NY - 1) for i in range(NY)]:
+        q, n = surf((0, y, 1.08), [Vector((sin(radians(-66 + 132 * j / (NT_ - 1))), 0, cos(radians(-66 + 132 * j / (NT_ - 1))))) for j in range(NT_)], 0.013)
+        grid.append(q)
 
 
-def S_pad(u, v):
-    fu, fv = min(max(u, 0.0), 1.0) * (NY - 1), min(max(v, 0.0), 1.0) * (NT_ - 1)
-    i, j = min(int(fu), NY - 2), min(int(fv), NT_ - 2)
-    a, b = fu - i, fv - j
-    return (grid[i][j] * (1 - a) * (1 - b) + grid[i + 1][j] * a * (1 - b) + grid[i][j + 1] * (1 - a) * b + grid[i + 1][j + 1] * a * b)
+    def S_pad(u, v):
+        fu, fv = min(max(u, 0.0), 1.0) * (NY - 1), min(max(v, 0.0), 1.0) * (NT_ - 1)
+        i, j = min(int(fu), NY - 2), min(int(fv), NT_ - 2)
+        a, b = fu - i, fv - j
+        return (grid[i][j] * (1 - a) * (1 - b) + grid[i + 1][j] * a * (1 - b) + grid[i][j + 1] * (1 - a) * b + grid[i + 1][j + 1] * a * b)
 
 
-sheet(P, S_pad, (NY - 1) * 2, (NT_ - 1) * 2, 'pad')
-rim = [S_pad(0, k / 24) for k in range(25)] + [S_pad(k / 14, 1) for k in range(1, 15)] + [S_pad(1, 1 - k / 24) for k in range(1, 25)] + [S_pad(1 - k / 14, 0) for k in range(1, 14)]
-tube(P, rim, 0.0085, 'pad', seg=6, closed=True)
-# 肚帶 (壓在鞍墊前段繞腹一圈) 與鞍墊後段的帶子
-g = ring((0, -0.235, 1.10), X_, Z_, 0, 360, 73, 0.019)
-strap(P, (g[0][:-1], g[1][:-1]), 0.052, closed=True)
-buckle(P, g[0][66] - g[1][66] * 0.004, g[1][66], Z_)
-buckle(P, g[0][42] - g[1][42] * 0.004, g[1][42], Z_)
-g2 = ring((0, 0.115, 1.10), X_, Z_, -14, 194, 49, 0.019)
-strap(P, g2, 0.036)
-# 胸帶: 由兩肩的環繞過前胸, 中央略低
-BRC = Vector((0, -0.455, 1.055))
-e1 = Vector((0, -cos(radians(15)), -sin(radians(15))))
-br = ring(BRC, e1, X_, -90, 90, 49)
-strap(P, br, 0.045)
-o_ring(P, br[0][24], br[1][24])
-# 頸帶: 由兩肩的環跨過鬐甲前
-nk = ring(BRC, (Vector((0, -0.335, 1.43)) - BRC).normalized(), X_, -90, 90, 41)
-strap(P, nk, 0.034)
-# 腹下: 胸帶中央穿過兩前肢之間接到肚帶
-bl = [surf((0, y, 0.95), [-Z_], 0.006) for y in (-0.64, -0.56, -0.48, -0.40, -0.32, -0.245)]
-strap(P, ([br[0][24]] + [q[0][0] for q in bl], [br[1][24]] + [q[1][0] for q in bl]), 0.030)
-# 側帶: 由肩上的環沿脅拉到臀側的環; 鞧帶繞過臀後; 尻帶跨過臀上
-SY = [-0.455, -0.38, -0.31, -0.235, -0.15, -0.06, 0.03, 0.115, 0.20, 0.28, 0.36, 0.44]
-for s in (1, -1):
-    sd = [surf((0, y, 1.055 - 0.07 * (y + 0.455) / 0.895), [X_ * s], 0.006) for y in SY]
-    strap(P, ([q[0][0] for q in sd], [q[1][0] for q in sd]), 0.036)
-    for i in (0, 3, 7, 11):
-        o_ring(P, sd[i][0][0], sd[i][1][0])
-    buckle(P, sd[5][0][0], sd[5][1][0], Y_)
-bc = ring((0, 0.44, 0.985), Y_, X_, -90, 90, 49)
-strap(P, bc, 0.042)
-hp_ = ring((0, 0.44, 0.985), Z_, X_, -90, 90, 37)
-strap(P, hp_, 0.032)
-buckle(P, hp_[0][8], hp_[1][8], Z_)
-buckle(P, hp_[0][28], hp_[1][28], Z_)
-sp = [surf((0, y, 1.10), [Z_], 0.006) for y in [0.215 + 0.47 * i / 9 for i in range(10)]]      # 脊上的帶子: 鞍墊 -> 尾根
-strap(P, ([q[0][0] for q in sp], [q[1][0] for q in sp]), 0.028)
+    sheet(P, S_pad, (NY - 1) * 2, (NT_ - 1) * 2, 'pad')
+    rim = [S_pad(0, k / 24) for k in range(25)] + [S_pad(k / 14, 1) for k in range(1, 15)] + [S_pad(1, 1 - k / 24) for k in range(1, 25)] + [S_pad(1 - k / 14, 0) for k in range(1, 14)]
+    tube(P, rim, 0.0085, 'pad', seg=6, closed=True)
+    # 肚帶 (壓在鞍墊前段繞腹一圈) 與鞍墊後段的帶子
+    g = ring((0, -0.235, 1.10), X_, Z_, 0, 360, 73, 0.019)
+    strap(P, (g[0][:-1], g[1][:-1]), 0.052, closed=True)
+    buckle(P, g[0][66] - g[1][66] * 0.004, g[1][66], Z_)
+    buckle(P, g[0][42] - g[1][42] * 0.004, g[1][42], Z_)
+    g2 = ring((0, 0.115, 1.10), X_, Z_, -14, 194, 49, 0.019)
+    strap(P, g2, 0.036)
+    # 胸帶: 由兩肩的環繞過前胸, 中央略低
+    BRC = Vector((0, -0.455, 1.055))
+    e1 = Vector((0, -cos(radians(15)), -sin(radians(15))))
+    br = ring(BRC, e1, X_, -90, 90, 49)
+    strap(P, br, 0.045)
+    o_ring(P, br[0][24], br[1][24])
+    # 頸帶: 由兩肩的環跨過鬐甲前
+    nk = ring(BRC, (Vector((0, -0.335, 1.43)) - BRC).normalized(), X_, -90, 90, 41)
+    strap(P, nk, 0.034)
+    # 腹下: 胸帶中央穿過兩前肢之間接到肚帶
+    bl = [surf((0, y, 0.95), [-Z_], 0.006) for y in (-0.64, -0.56, -0.48, -0.40, -0.32, -0.245)]
+    strap(P, ([br[0][24]] + [q[0][0] for q in bl], [br[1][24]] + [q[1][0] for q in bl]), 0.030)
+    # 側帶: 由肩上的環沿脅拉到臀側的環; 鞧帶繞過臀後; 尻帶跨過臀上
+    SY = [-0.455, -0.38, -0.31, -0.235, -0.15, -0.06, 0.03, 0.115, 0.20, 0.28, 0.36, 0.44]
+    for s in (1, -1):
+        sd = [surf((0, y, 1.055 - 0.07 * (y + 0.455) / 0.895), [X_ * s], 0.006) for y in SY]
+        strap(P, ([q[0][0] for q in sd], [q[1][0] for q in sd]), 0.036)
+        for i in (0, 3, 7, 11):
+            o_ring(P, sd[i][0][0], sd[i][1][0])
+        buckle(P, sd[5][0][0], sd[5][1][0], Y_)
+    bc = ring((0, 0.44, 0.985), Y_, X_, -90, 90, 49)
+    strap(P, bc, 0.042)
+    hp_ = ring((0, 0.44, 0.985), Z_, X_, -90, 90, 37)
+    strap(P, hp_, 0.032)
+    buckle(P, hp_[0][8], hp_[1][8], Z_)
+    buckle(P, hp_[0][28], hp_[1][28], Z_)
+    sp = [surf((0, y, 1.10), [Z_], 0.006) for y in [0.215 + 0.47 * i / 9 for i in range(10)]]      # 脊上的帶子: 鞍墊 -> 尾根
+    strap(P, ([q[0][0] for q in sp], [q[1][0] for q in sp]), 0.028)
+
+else:
+    P = part('Tack', group='Gear', wfn=horse_w)
+BL = 0.0125 if ARMORED else 0.005              # 轡頭皮帶離馬臉的高度 (披甲時壓在面簾外)
 
 # 轡頭 (位置用頭部局部座標: 沿頭軸 s, 0 = 項, 0.6 = 鼻端)
-nb = ring(hp(0.365, 0.010), HF, X_, -180, 180, 41, 0.005)                                           # 鼻帶
+nb = ring(hp(0.365, 0.010), HF, X_, -180, 180, 41, BL)                                           # 鼻帶
 strap(P, (nb[0][:-1], nb[1][:-1]), 0.024, closed=True)
-bb = ring(hp(0.085, 0.0), HF, X_, -62, 62, 21, 0.005)                                               # 額帶
+bb = ring(hp(0.085, 0.0), HF, X_, -62, 62, 21, BL)                                               # 額帶
 strap(P, bb, 0.022)
-cr = ring(hp(-0.030, 0.010), (HF - HD * 0.55).normalized(), X_, -92, 92, 25, 0.005)                                            # 項帶 (耳後)
+cr = ring(hp(-0.030, 0.010), (HF - HD * 0.55).normalized(), X_, -92, 92, 25, BL)                                            # 項帶 (耳後)
 strap(P, cr, 0.024)
 BIT = {}
 for s in (1, -1):
     ss = (0.005, 0.045, 0.085, 0.14, 0.21, 0.28, 0.35, 0.405)
-    ck = [surf(hp(t, (0.045 - 0.42 * t) if t < 0.2 else (-0.039 - 0.02 * (t - 0.2))), [X_ * s], 0.005) for t in ss]
+    ck = [surf(hp(t, (0.045 - 0.42 * t) if t < 0.2 else (-0.039 - 0.02 * (t - 0.2))), [X_ * s], BL) for t in ss]
     strap(P, ([q[0][0] for q in ck], [q[1][0] for q in ck]), 0.020)                                 # 頰帶
     o_ring(P, ck[2][0][0], ck[2][1][0], 0.013, 0.004)
     o_ring(P, ck[5][0][0], ck[5][1][0], 0.013, 0.004)
     BIT[s] = ck[-1][0][0] + HD * 0.016
     o_ring(P, BIT[s], ck[-1][1][0], 0.030, 0.0055)                                                  # 銜環
-fr = surf(hp(0.150, 0.0), [HF], 0.005)                                                              # 當盧 (額上的銅飾)
+fr = surf(hp(0.150, 0.0), [HF], BL)                                                              # 當盧 (額上的銅飾)
 strap(P, ([bb[0][10], fr[0][0], nb[0][20]], [bb[1][10], fr[1][0], nb[1][20]]), 0.018)
 MF = frame(fr[0][0] + fr[1][0] * 0.004, fr[1][0])
 loft(P, [(0, 0, 0, 0.034, 0.034), (0, 0, 0.006, 0.032, 0.032), (0, 0, 0.012, 0.016, 0.016), (0, 0, 0.014, 0.004, 0.004)], 'bronze', seg=14, M=MF)
 
-# 轡繩: 銜環 -> 衡上的環 (衡在鬐甲前的頸根上方; 位置與 build_chariot.py 的 YOKE_* / HORSE_Y 一致)
-P = part('Reins', group='Gear', wfn=rein_w)
-YOKE = Vector((0, -0.40, 1.615))
-for s in (1, -1):
-    a = BIT[s] + X_ * (s * 0.012)
-    b = YOKE + Vector((s * 0.115, 0, 0))
-    pts = []
-    for i in range(17):
-        t = i / 16
-        q = a.lerp(b, t)
-        q.x = s * (abs(a.x) + (0.150 - abs(a.x)) * sin(pi * t) * (1 - t) + (0.115 - abs(a.x)) * t)
-        q.z -= 0.09 * 4 * t * (1 - t)
-        pts.append(q)
-    tube(P, pts, [(0.0030, 0.0075)] * 17, 'h_leather', seg=4, up=(0, 0, 1))
+if not ARMORED:
+    # 轡繩: 銜環 -> 衡上的環 (衡在鬐甲前的頸根上方; 位置與 build_chariot.py 的 YOKE_* / HORSE_Y 一致)
+    P = part('Reins', group='Gear', wfn=rein_w)
+    YOKE = Vector((0, -0.40, 1.615))
+    for s in (1, -1):
+        a = BIT[s] + X_ * (s * 0.012)
+        b = YOKE + Vector((s * 0.115, 0, 0))
+        pts = []
+        for i in range(17):
+            t = i / 16
+            q = a.lerp(b, t)
+            q.x = s * (abs(a.x) + (0.150 - abs(a.x)) * sin(pi * t) * (1 - t) + (0.115 - abs(a.x)) * t)
+            q.z -= 0.09 * 4 * t * (1 - t)
+            pts.append(q)
+        tube(P, pts, [(0.0030, 0.0075)] * 17, 'h_leather', seg=4, up=(0, 0, 1))
+
+else:
+    exec(open(os.path.join(OUT_DIR, 'horse_barding.py'), encoding='utf-8').read())
 
 # ----------------------------------------------------------------------------
 # 骨架 / 動作
 # ----------------------------------------------------------------------------
-build_rig('Horse')
+build_rig('HorseArmored' if ARMORED else 'Horse')
 core.arm.animation_data_create()
 
 
@@ -333,7 +348,7 @@ def grounded(keys):
     return keys
 
 
-make_action('Idle', [(1, {})])
+make_action('Idle', [(1, {'body_loc': Vector((0, 0, 0))})])
 make_action('Walk', grounded([(1 + 2 * k, gait(k / 16, (0.0, 0.5, 0.25, 0.75), 0.62, 15, 15, 0.42, 0.012, 1.0)) for k in range(17)]))
 make_action('Gallop', grounded([(1 + k, gait(k / 16, (0.0, 0.10, 0.36, 0.50), 0.27, 31, 27, 1.0, 0.085, 4.5)) for k in range(17)]))
 core.arm.animation_data.action = bpy.data.actions['Idle']
@@ -346,12 +361,30 @@ def shade_horse():
     shade('h_leather', var=0.30, nscale=40, bump=0.45, bscale=320, rvar=0.18, bevel=0.0012, ao=0.6, edge=((0.22, 0.12, 0.06), 0.5))
     shade('pad', var=0.22, nscale=25, bump=1.0, bscale=900, rvar=0.03, dirt=0.40, ao=0.6, weave=200)
     shade('h_eye', var=0.0, nscale=10, bump=0.0, bscale=10, rvar=0.0)
+    if ARMORED:
+        shade_barding()
 
 
-set_atlas({
-    'Horse': (4096, ('Horse', 'Mane', 'Tail')),
-    'HorseTack': (2048, ('Harness', 'Reins')),
-}, heads=False)
+if ARMORED:
+    core.BAKE_ALT = ('Mane',)                   # 鬃毛被頸甲蓋住: 披甲馬不帶鬃, 烘甲的時候也不讓它留下陰影
+    set_atlas({
+        'Horse': (4096, ('Horse', 'Mane', 'Tail')),          # 馬身貼圖和 horse.glb 共用
+        'HorseArmor': (4096, ('Chamfron', 'Crinet', 'Peytral', 'Crupper')),
+        'HorseSaddle': (2048, ('Tack', 'Saddle', 'Reins', 'WrapTail')),
+    }, heads=False)
+else:
+    set_atlas({
+        'Horse': (4096, ('Horse', 'Mane', 'Tail')),
+        'HorseTack': (2048, ('Harness', 'Reins')),
+    }, heads=False)
+
+
+def hide_mane():
+    bpy.data.objects['Mane'].hide_viewport = bpy.data.objects['Mane'].hide_render = True
+
 
 if __name__ == '__main__':
-    finish('horse', (), [], export_heads=False, shade_extra=shade_horse)
+    if ARMORED:
+        finish('horse_armored', ('Mane',), [], export_heads=False, shade_extra=shade_horse, cached=('Horse',), pre_save=hide_mane)
+    else:
+        finish('horse', (), [], export_heads=False, shade_extra=shade_horse)
