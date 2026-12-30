@@ -9,6 +9,9 @@ import soldier_core as core
 from soldier_core import *
 from soldier_core import _finish, _ac
 
+# UNIT=che: 戰車乘員 (車兵) —— 同一套皮甲, 改穿米色袍; 另有可換的束髮髻 (不戴盔)、背上的箭箙、弓, 以及御車 / 持弓動作
+CHE = os.environ.get('UNIT', 'ji') == 'che'
+NAME, PREFIX, AT = ('che_bing', 'CheBing', 'Che') if CHE else ('ji_bing', 'JiBing', 'Ji')
 core.PAULDRON_SPLAY = 0.32
 
 mat('hide1', (0.150, 0.074, 0.041), 0.58)        # 皮甲片
@@ -16,7 +19,7 @@ mat('hide2', (0.125, 0.062, 0.035), 0.62)
 mat('hide3', (0.175, 0.086, 0.046), 0.55)
 mat('hide_rim', (0.095, 0.045, 0.025), 0.66)     # 甲片包邊、盔上的皮條
 mat('cap', (0.150, 0.074, 0.042), 0.60)          # 皮胄
-mat('robe', (0.420, 0.165, 0.135), 0.95)         # 赭紅麻袍
+mat('robe', (0.560, 0.470, 0.310) if CHE else (0.420, 0.165, 0.135), 0.95)         # 麻袍: 戟兵赭紅, 車兵米色
 mat('wrap', (0.560, 0.440, 0.270), 0.95)         # 束腕 / 行縢的布條
 mat('khaki', (0.400, 0.320, 0.190), 0.94)        # 褲
 mat('shoe', (0.150, 0.085, 0.045), 0.72)         # 布履
@@ -73,7 +76,7 @@ build_heads()
 # ----------------------------------------------------------------------------
 # 皮胄: 貼頭的皮盔, 盔頂開孔露出髮髻, 兩側護耳以繫帶結在頷下
 # ----------------------------------------------------------------------------
-HM = T(HC + Vector((0, 0, 0.006))) @ Matrix.Scale(HEAD_S / 1.15, 4) @ T(0, 0, -1.602)      # 盔的設計座標 -> 世界
+HM = helmet_frame()                                                                         # 盔的設計座標 -> 世界
 HR = HM.to_3x3().normalized()
 HY = 0.004
 P = part('Helmet', 'head')
@@ -303,6 +306,16 @@ def build_side(s):
 build_side(1)
 build_side(-1)
 
+if CHE:                                                                                              # 車左 (射手) 不戴盔: 束髮髻; 背箭箙; 持弓
+    P = part('Hair', 'head', 'Gear')
+    hair_topknot(P, HM, HY)
+    P = part('Quiver_Strap', 'chest', 'Gear')
+    quiver_strap(P, 'leather', 0.0165)
+    P = part('Quiver', 'quiver', 'Gear')
+    back_quiver(P)
+    P = part('Bow', 'prop.L', 'Weapons')
+    bow(P, BOW_GRIP)
+
 # ----------------------------------------------------------------------------
 # 裝備: 劍 / 腰間布袋
 # ----------------------------------------------------------------------------
@@ -340,10 +353,14 @@ for z in (TOP - 0.135, TOP - 0.180):                                            
 # ----------------------------------------------------------------------------
 # 骨架 / 動作 / 材質 / 匯出
 # ----------------------------------------------------------------------------
-build_rig('JiBing')
+build_rig(PREFIX)
 common_actions(READY)
 HIT = mirror_pose(pose_strike_hit())
 make_action('Strike_Ji', [(1, READY), (10, mirror_pose(pose_strike_windup())), (15, HIT), (20, HIT), (32, READY)])
+if CHE:
+    make_action('Drive', [(1, pose_drive())])                                # 御者: 雙手握轡
+    make_action('Hold_Bow', [(1, pose_bow())])                               # 車左: 提弓
+    make_action('Aim_Bow', [(1, pose_bow()), (14, pose_bow(True)), (30, pose_bow(True))])
 core.arm.animation_data.action = bpy.data.actions['Stand_Ready']
 
 
@@ -363,14 +380,23 @@ def shade_ji():
     shade('stud', var=0.28, nscale=45, bump=0.25, bscale=300, rvar=0.16, ao=0.6, edge=((0.62, 0.44, 0.17), 0.7))
 
 
-set_atlas({
-    'JiBody': (2048, ('UpperArm', 'Forearm', 'Hand', 'Fingers', 'Thumb', 'Thigh', 'Shin', 'Foot', 'Hips_Belt')),
-    'JiArmor': (4096, ('Torso', 'Pauldron', 'Tasset', 'Flap')),
-    'JiGear': (2048, ('Helmet', 'Scabbard', 'RationBag')),
+ATL = {
+    AT + 'Body': (2048, ('UpperArm', 'Forearm', 'Hand', 'Fingers', 'Thumb', 'Thigh', 'Shin', 'Foot', 'Hips_Belt')),
+    AT + 'Armor': (4096, ('Torso', 'Pauldron', 'Tasset', 'Flap')),
+    AT + 'Gear': (2048, ('Helmet', 'Scabbard', 'RationBag') + (('Hair', 'Quiver', 'Quiver_Strap') if CHE else ())),
     'Ji': (2048, ('Ji_Halberd',)),
     'Sword': (1024, ('Sword',)),                 # 劍和魏武卒共用
-})
+}
+if CHE:
+    ATL['Bow'] = (1024, ('Bow',))
+set_atlas(ATL)
 
 if __name__ == '__main__':
-    finish('ji_bing', ('Ji_Halberd', 'Sword'), [('Ji_Halberd', 'ji_halberd', None)], export_heads=False, shade_extra=shade_ji,
-           cached=('Head_A', 'Head_B', 'Head_C', 'Sword'))
+    if CHE:          # 戟的貼圖沿用戟兵烘好的; 髮髻、箭箙、弓各自單獨匯出 (座標 = 所掛骨頭的區域座標)
+        finish(NAME, ('Ji_Halberd', 'Sword', 'Bow', 'Hair', 'Quiver', 'Quiver_Strap'),
+               [('Bow', 'bow', None), ('Hair', 'parts/hair_topknot', None), ('Quiver', 'parts/quiver', None),
+                ('Quiver_Strap', 'parts/quiver_strap', None)],
+               export_heads=False, shade_extra=shade_ji, cached=('Head_A', 'Head_B', 'Head_C', 'Sword', 'Ji'))
+    else:
+        finish(NAME, ('Ji_Halberd', 'Sword'), [('Ji_Halberd', 'ji_halberd', None)], export_heads=False, shade_extra=shade_ji,
+               cached=('Head_A', 'Head_B', 'Head_C', 'Sword'))

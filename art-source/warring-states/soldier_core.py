@@ -1619,6 +1619,161 @@ def finish(base, weapons, weapon_files, export_heads=True, shade_extra=None, cac
         me.transform((M @ to_world) if M is not None else (b.matrix_local.inverted() @ to_world))
         tmp = bpy.data.objects.new(fname, me)
         scene.collection.objects.link(tmp)
-        export_glb(os.path.join(OUT_DIR, 'weapons', fname + '.glb'), [tmp], yup=False, anim=False)
+        sub, fname_ = fname.split('/') if '/' in fname else ('weapons', fname)            # 'parts/xxx' -> parts/xxx.glb
+        os.makedirs(os.path.join(OUT_DIR, sub), exist_ok=True)
+        tmp.name = fname_
+        export_glb(os.path.join(OUT_DIR, sub, fname_ + '.glb'), [tmp], yup=False, anim=False)
         bpy.data.objects.remove(tmp)
     print('DONE', flush=True)
+
+
+# =============================================================================
+# 可選零件 (各兵種共用): 背上的箭箙、束髮髻、弓; 御車 / 持弓姿勢
+# =============================================================================
+def quiver_strap(P, mat_name='leather', off=0.013):
+    """箭箙背帶: 右肩 -> 左腰, 繞背一圈"""
+    pts, nrms = [], []
+
+    def _s(u, z):
+        q = torso_at(u, z, off)
+        pts.append(q)
+        nrms.append(Vector((q.x, q.y, 0)).normalized())
+
+    for i in range(17):
+        t = i / 16
+        _s(0.645 + 0.355 * t, 1.415 - 0.325 * t)
+    for i in range(1, 17):
+        t = i / 16
+        _s(0.375 * t, 1.09 + 0.325 * t)
+    pts.append(Vector((-0.118, 0.012, 1.458))); nrms.append(Vector((-0.45, 0, 1)).normalized())
+    bound_strap(P, pts, nrms, 0.034, 0.006, mat_name, closed=True)
+    q = torso_at(0.80, 1.415 - 0.325 * (0.155 / 0.355), off + 0.005)
+    box(P, (0, 0, 0), (0.044, 0.008, 0.034), 'bronze', M=T(q) @ Rz(math.degrees(math.atan2(q.y, q.x)) + 90, 4) @ Ry(-38, 4))   # 帶扣
+
+
+def back_quiver(P, mat_name='leather', arrows=9, seed=4):
+    """背上的箭箙 (quiver 骨) 與箭"""
+    rnd = random.Random(seed)
+    QT, QB = BONES['quiver'][0], BONES['quiver'][1]
+    QL = (QT - QB).length
+    MQ = frame(QB, QT - QB, (1, 0, 0.4))
+    loft(P, [(0, 0, 0.0, 0.030, 0.026), (0, 0, 0.012, 0.046, 0.038), (0, 0, 0.03, 0.050, 0.041), (0, 0, QL - 0.03, 0.055, 0.045),
+             (0, 0, QL, 0.058, 0.047), (0, 0, QL - 0.004, 0.053, 0.042), (0, 0, QL - 0.06, 0.050, 0.040)], mat_name, seg=28, M=MQ, caps=(True, True))
+    for z in (0.07, QL * 0.5, QL - 0.04):
+        band(P, (0, 0), z - 0.011, z + 0.011, 0.0535 + 0.005 * z / QL, 0.044 + 0.004 * z / QL, 'leather_dark', M=MQ, seg=28)
+    for k in range(arrows):
+        ang = 2 * pi * k / arrows + rnd.uniform(-0.3, 0.3)
+        rr = rnd.uniform(0.010, 0.034)
+        Ma = MQ @ T(rr * cos(ang), rr * 0.72 * sin(ang), 0.25) @ Rx(rnd.uniform(-3.5, 3.5), 4) @ Ry(rnd.uniform(-3.5, 3.5), 4)
+        alen = QL - 0.25 + rnd.uniform(0.13, 0.20)
+        loft(P, [(0, 0, 0, 0.0034, 0.0034), (0, 0, alen, 0.0034, 0.0034), (0, 0, alen + 0.006, 0.0042, 0.0042)], 'wood', seg=6, M=Ma)
+        for q in range(3):
+            Mf = Ma @ Rz(120 * q + 20 * k, 4)
+            vs = [P.bm.verts.new(Mf @ Vector(c)) for c in ((0, 0.0034, alen - 0.105), (0, 0.016, alen - 0.085), (0, 0.016, alen - 0.020), (0, 0.0034, alen - 0.008))]
+            _finish(P, [P.bm.faces.new(vs)], 'fletch', False)                                        # 箭羽
+
+
+HAIR_TAB = [(1.500, 0.064, 0.074), (1.518, 0.076, 0.088), (1.535, 0.088, 0.101), (1.560, 0.095, 0.110), (1.610, 0.0985, 0.1140),
+            (1.668, 0.0975, 0.1135), (1.690, 0.0935, 0.1085), (1.710, 0.0850, 0.0985), (1.727, 0.0710, 0.0825), (1.738, 0.0520, 0.0600),
+            (1.744, 0.0300, 0.0340), (1.7465, 0.0030, 0.0030)]
+HAIRLINE = [(-90, 1.676), (-60, 1.670), (-38, 1.640), (-18, 1.606), (4, 1.598), (22, 1.560), (42, 1.530), (90, 1.512)]   # 髮際線: 角度 (-90 = 正前, 90 = 正後) -> 高度
+
+
+def helmet_frame():
+    """盔 / 髮的設計座標 -> 世界 (所有頭上的東西共用)"""
+    return T(HC + Vector((0, 0, 0.006))) @ Matrix.Scale(HEAD_S / 1.15, 4) @ T(0, 0, -1.602)
+
+
+def hair_topknot(P, HM, HY=0.004, band=None, tails=True, grow=0.0):
+    """束髮: 貼著頭皮往上梳的頭髮 + 頭頂的髮髻。band = 額上頭巾的材質名稱 (None = 不戴), tails = 頭巾在腦後打結垂下的兩條帶尾"""
+    def low(a_deg):
+        a = a_deg if a_deg <= 90 else 180 - a_deg
+        a = max(-90.0, min(90.0, a))
+        for (a0, z0), (a1, z1) in zip(HAIRLINE, HAIRLINE[1:]):
+            if a <= a1:
+                t = (a - a0) / (a1 - a0)
+                t = t * t * (3 - 2 * t)
+                return z0 + (z1 - z0) * t
+        return HAIRLINE[-1][1]
+
+    def S(u, v):
+        a_deg = -90 + 360 * u
+        z = low(a_deg) + (1.7465 - low(a_deg)) * v
+        rx, ry = lerp_tab(HAIR_TAB, z)
+        a = radians(a_deg)
+        return HM @ Vector(((rx + grow) * cos(a), HY + 0.008 * max(0.0, 1.61 - z) / 0.1 + (ry + grow) * sin(a), z))
+    sheet(P, S, 56, 18, 'hair', closed_u=True, thick=0.003)
+    loft(P, [(0, HY, 1.735, 0.025, 0.027), (0, HY, 1.768, 0.022, 0.024)], 'hair', seg=14, M=HM)
+    band_(P, HM, HY, 1.756, 1.766, 0.0245, 0.0265, 'wrap')                                           # 束髮的布條
+    BUN = Vector((0, HY + 0.004, 1.788))
+    sphere(P, BUN, 0.030, 'hair', seg=16, rings=9, scale=(1.0, 1.08, 0.80), M=HM)
+    for k, (ax, ay, rr) in enumerate(((0, 0, 0.026), (38, 0, 0.024), (-38, 0, 0.024), (0, 40, 0.023), (0, -40, 0.023))):   # 盤繞的髮束
+        MBun = HM @ T(BUN + Vector((0, 0, 0.002))) @ Rx(ax, 4) @ Ry(ay, 4)
+        tube(P, [(rr * cos(t), rr * 1.06 * sin(t), 0.004 * sin(3 * t + k)) for t in [2 * pi * j / 16 for j in range(16)]],
+             [(0.0075, 0.0085)] * 16, 'hair', seg=6, closed=True, M=MBun)
+    if band:                                                                                         # 頭巾: 壓在髮際的寬布帶
+        loft(P, [(0, HY, 1.640, 0.1005, 0.1165), (0, HY, 1.644, 0.1030, 0.1190), (0, HY, 1.690, 0.0975, 0.1130), (0, HY, 1.694, 0.0945, 0.1100)],
+             band, seg=40, caps=(False, False), M=HM)
+        if tails:
+            sphere(P, Vector((0, HY + 0.119, 1.664)), 0.014, band, seg=10, rings=6, scale=(1.3, 0.8, 1.0), M=HM)   # 腦後的結
+            for sg in (1, -1):
+                pts = [Vector((sg * 0.006, HY + 0.122, 1.660)), Vector((sg * 0.020, HY + 0.134, 1.625)), Vector((sg * 0.030, HY + 0.136, 1.575)),
+                       Vector((sg * 0.036, HY + 0.130, 1.520)), Vector((sg * 0.040, HY + 0.128, 1.475))]
+                ribbon(P, [HM @ q for q in pts], [HM.to_3x3().normalized() @ Vector((0, 1, 0.2)).normalized()] * 5, 0.026, 0.003, band)
+
+
+def band_(P, HM, HY, z0, z1, rx, ry, mat_name):
+    band(P, (0, HY), z0, z1, rx, ry, mat_name, M=HM, seg=14)
+
+
+def bow(P, M, length=1.26, mat_wood='wood', mat_grip='leather_dark', mat_string='string'):
+    """反曲弓 (上了弦): 區域 z = 弓的上端, 區域 +y = 弦的一側 (朝向射手), 握把在原點"""
+    h = length / 2
+    prof = [(0.00, 0.000), (0.12, 0.004), (0.32, 0.045), (0.55, 0.105), (0.76, 0.150), (0.90, 0.158), (1.00, 0.128)]   # (沿弓臂的比例, 往弦側的偏移)
+    for sg in (1, -1):
+        pts, rad = [], []
+        for i in range(25):
+            t = i / 24
+            y = lerp_tab([(a, b, 0) for a, b in prof], t)[0]
+            pts.append(Vector((0, y, sg * h * t)))
+            w = 0.016 - 0.007 * t
+            rad.append((0.0105 - 0.005 * t if t < 0.9 else 0.006, w))                                # 扁平的弓臂: 厚 x 寬
+        tube(P, pts, rad, mat_wood, seg=8, up=(1, 0, 0), M=M)
+        tube(P, [pts[-1] + Vector((0, -0.012, sg * 0.012)), pts[-1], pts[-1] + Vector((0, 0.004, sg * 0.016))], 0.0050, 'bronze', seg=6, M=M)   # 弓弭 (掛弦的弓梢)
+    loft(P, [(0, 0, -0.065, 0.0135, 0.0175), (0, 0.001, 0.0, 0.0150, 0.0185), (0, 0, 0.065, 0.0135, 0.0175)], mat_grip, seg=12, M=M)   # 弓弣 (握把纏皮)
+    for z in (-0.075, 0.075):
+        band(P, (0, 0), z - 0.006, z + 0.006, 0.0145, 0.0185, 'bronze', M=M, seg=12)
+    ytip = prof[-1][1]
+    tube(P, [Vector((0, ytip, -h)), Vector((0, ytip, 0)), Vector((0, ytip, h))], 0.0016, mat_string, seg=5, M=M)   # 弦
+    loft(P, [(0, ytip, -0.035, 0.0026, 0.0026), (0, ytip, 0.035, 0.0026, 0.0026)], mat_string, seg=6, M=M)          # 弦中段的纏線
+
+
+def pose_drive():
+    """御車: 兩前臂前伸, 雙手握轡繩於腹前"""
+    p = base_stance(5, 8)
+    for s in (1, -1):
+        arm_pose(p, s, (s * 0.20, -0.20, -1.0), (-s * 0.16, -1.0, 0.16), (0, -0.25, 1.0))
+    p['spine'] = Rx(-4)
+    return p
+
+
+def drive_hands():
+    """御車姿勢下左右手握點的世界座標 (站立點在原點): 戰車的轡繩接到這裡"""
+    M = fk(pose_drive())
+    return M['hand.L'] @ G_L, M['hand.R'] @ G_R
+
+
+def pose_bow(aim=False):
+    """持弓: 左手握弓。aim=False 提弓垂在身側, aim=True 左臂前伸舉弓、右手搭弦"""
+    p = base_stance(5, 8)
+    if aim:
+        arm_pose(p, 1, (0.30, -1.0, 0.02), (0.05, -1.0, 0.04), (0, 0, 1))
+        arm_pose(p, -1, (-0.55, -0.55, -0.60), (0.70, -0.72, 0.42), (0, 0, 1))
+        p['chest'] = Rz(-10)
+    else:
+        arm_pose(p, 1, (0.20, -0.02, -1.0), (0.14, -0.30, -1.0), (0.12, -0.42, 1.0))
+        arm_pose(p, -1, (-0.17, 0.02, -1.0), (-0.11, -0.12, -1.0), (0, -1, -0.12))
+    return p
+
+
+BOW_GRIP = T(G_L) @ Rx(90, 4) @ Rz(90, 4)       # 弓掛在 prop.L: 弓身沿握把方向, 弦在手肘那一側

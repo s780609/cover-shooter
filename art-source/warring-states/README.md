@@ -6,6 +6,7 @@
 |---|---|---|---|
 | 魏武卒（重裝步兵） | `wei_wuzu.glb` | `build_wei_wuzu.py` | — |
 | 戟兵（皮甲） | `ji_bing.glb` | `build_ji_bing.py` | `refs/ji_bing.jpg` |
+| 戰馬（駕車的服馬） | `horse.glb` | `build_horse.py` | `refs/horse.jpg` |
 
 **魏武卒**
 
@@ -17,6 +18,10 @@
 **戟兵**（三視圖、揮戟、蹲下；右邊兩張換了 `Head_B`、`Head_C`）
 
 ![戟兵](previews/ji_bing.jpg)
+
+**戰馬**（三視圖、斜側、`Walk`、`Gallop`）
+
+![戰馬](previews/horse.jpg)
 
 ## 檔案
 
@@ -31,6 +36,9 @@
 | `weapons/sword_sheathed.glb` | 插在鞘裡的劍，座標是 `scabbard` 骨頭的區域座標；所有步兵共用 |
 | `weapons/sword.glb` | 拔出來的劍，握把中心在原點，劍身朝 +Y，可以直接掛到 `prop.L` / `prop.R` |
 | `wei_wuzu.blend`、`ji_bing.blend` | Blender 5.3 檔，含程序化材質（Cycles）和 UV；三張臉和武器都在裡面，`Head_B`、`Head_C` 預設隱藏 |
+| `horse.glb`、`horse.blend` | 戰馬：棗騮馬身、鬃尾、轡頭、鞍墊與挽具；25 根骨頭，動作 `Idle`、`Walk`（32 格循環）、`Gallop`（16 格循環）。`Reins` 是由銜拉到車衡的轡繩，單獨使用時可以關掉 |
+| `horse_sdf.py`、`build_horse_organic.py`、`build_horse.py` | 馬身的隱式曲面（照設定圖側面輪廓放樣）→ 取網格存成 `organic/horse.npz` → 骨架、蒙皮、鬃尾、鞍轡、步態、烘貼圖 |
+| `preview_horse.py` | 不經 Blender 直接把馬身算成素色圖，並疊上設定圖輪廓比對 |
 | `soldier_core.py` | 共用核心：骨架、姿勢與動作、幾何工具、甲片、衣領、手、頭、劍、材質、展 UV、烘貼圖、匯出 |
 | `build_wei_wuzu.py`、`build_ji_bing.py` | 各兵種自己的造型，建完後呼叫核心烘貼圖並輸出上面的檔 |
 | `build_organic.py` | 用隱式曲面雕出三種頭型、手臂、握拳的手、靴、護臂，並把人像對位成臉部貼圖，存成 `organic/*.npz` 和 `organic/face_*.png` |
