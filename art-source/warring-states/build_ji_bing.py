@@ -2,7 +2,7 @@
 戰國 戟兵 (皮甲步卒) —— 和魏武卒同一副骨架, 臉 (heads/) 與動作通用
 執行:  blender -b -P build_ji_bing.py      或      python build_ji_bing.py (pip 的 bpy)
 需要同資料夾的 soldier_core.py、dims.py 與 organic/*.npz。
-輸出: ji_bing.blend (含程序化材質) / ji_bing.glb (烘好的貼圖, 不含武器) / weapons/ji_halberd.glb
+輸出: ji_bing.blend (含程序化材質) / ji_bing.gltf (烘好的貼圖, 不含武器) / weapons/ji_halberd.gltf
 裝束: 皮胄 (髮髻由盔頂露出)、中衣交領、赭紅長袖袍、鉚釘皮甲與披膊、皮甲裙、寬皮帶、束腕、行縢 (綁腿)、布履; 右手持戟, 左腰佩劍。
 """
 import soldier_core as core
@@ -57,6 +57,7 @@ def back_lacing(P, zs):
 
 
 P = part('Torso_Chest', 'chest')
+P.soft = torso_w                    # 身甲依高度在 hips / spine / chest 之間漸變, 彎腰扭腰時不會裂開
 shoulder_cloth(P, 'robe')
 loft(P, rings_of(TORSO, 4, 6, 0.003), 'lacing', seg=40, n=NT)
 lamellar(P, S_TORSO, 0, 1, 20, 4, 6, 2, axis_z, **PLATE)
@@ -67,6 +68,7 @@ shoulder_straps(P, 'leather', studs=True)
 back_lacing(P, (1.318, 1.258))
 
 P = part('Torso_Abdomen', 'spine')
+P.soft = torso_w
 loft(P, [(0, -0.007, 1.250, 0.180, 0.134)] + rings_of(TORSO, 6, 10, 0.003), 'lacing', seg=40, n=NT)
 lamellar(P, S_TORSO, 0, 1, 20, 6, 9, 3, axis_z, **PLATE)
 back_lacing(P, (1.188, 1.118))
@@ -309,7 +311,7 @@ build_side(-1)
 if CHE:                                                                                              # 車左 (射手) 不戴盔: 束髮髻; 背箭箙; 持弓
     P = part('Hair', 'head', 'Gear')
     hair_fitted(P)
-    P = part('Quiver_Strap', 'chest', 'Gear')
+    P = part('Quiver_Strap', 'chest', 'Gear')              # 車左的背帶是另外匯出的零件 (掛在 chest), 維持硬綁
     quiver_strap(P, 'leather', 0.0165)
     P = part('Quiver', 'quiver', 'Gear')
     back_quiver(P)

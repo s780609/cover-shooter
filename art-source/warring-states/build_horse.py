@@ -1,7 +1,7 @@
 """
 戰國 戰馬 (駕車的服馬) —— 棗騮馬 + 轡頭、頸帶、胸帶、鞍墊、肚帶、鞧帶
 執行:  python build_horse.py (pip 的 bpy)    需要 soldier_core.py、horse_sdf.py、organic/horse.npz (由 build_horse_organic.py 產生)
-輸出: horse.blend (含程序化材質) / horse.glb (烘好的貼圖)
+輸出: horse.blend (含程序化材質) / horse.gltf (烘好的貼圖)
 
 座標: Z 向上, 馬頭朝 -Y, 馬的左側 = +X, 原點在軀幹中段正下方的地面; 鬐甲高 1.42 公尺。
 骨頭 (25): root / body chest hind / neck1 neck2 head / tail1 tail2 /
@@ -9,7 +9,7 @@
 部件: Horse (馬身) / Mane (鬃與額毛) / Tail (尾) / Harness (鞍轡, 可隱藏) / Reins (由銜到衡的轡繩, 可隱藏)
 動作: Idle / Walk (32 格循環) / Gallop (16 格循環)
 
-UNIT=armored python build_horse.py  ->  horse_armored.blend / horse_armored.glb  (重騎兵的披甲戰馬; 馬甲與鞍具寫在 horse_barding.py)
+UNIT=armored python build_horse.py  ->  horse_armored.blend / horse_armored.gltf  (重騎兵的披甲戰馬; 馬甲與鞍具寫在 horse_barding.py)
     同一匹馬身和貼圖, 多兩根骨頭: saddle (騎者的坐點) / rein (韁繩末端, 有騎者時移到他的左手)
     部件: Chamfron (面簾) / Crinet (頸甲) / Peytral (當胸) / Crupper (搭後) / Saddle (鞍與鞍韉) / Tack (轡頭、肚帶) / Reins (韁繩) / WrapTail (束尾)
 """
@@ -368,7 +368,7 @@ def shade_horse():
 if ARMORED:
     core.BAKE_ALT = ('Mane',)                   # 鬃毛被頸甲蓋住: 披甲馬不帶鬃, 烘甲的時候也不讓它留下陰影
     set_atlas({
-        'Horse': (4096, ('Horse', 'Mane', 'Tail')),          # 馬身貼圖和 horse.glb 共用
+        'Horse': (4096, ('Horse', 'Mane', 'Tail')),          # 馬身貼圖和 horse.gltf 共用
         'HorseArmor': (4096, ('Chamfron', 'Crinet', 'Peytral', 'Crupper')),
         'HorseSaddle': (2048, ('Tack', 'Saddle', 'Reins', 'WrapTail')),
     }, heads=False)

@@ -235,11 +235,17 @@ LACQ = ['lacq1', 'lacq1', 'lacq1', 'lacq2', 'lacq3']
 # ----------------------------------------------------------------------------
 # 幾何工具
 # ----------------------------------------------------------------------------
+SOFT_PIECE = 0.13               # 半硬零件裡, 比這個小的獨立零件 (甲片、釘、繩) 整個一起動
+
+
 class Part:
-    """一個獨立物件。bone 給定 -> 硬綁在該骨頭; wfn 給定 -> 蒙皮 (位置 -> {骨頭: 權重})"""
+    """一個獨立物件。bone 給定 -> 硬綁在該骨頭; wfn 給定 -> 蒙皮 (位置 -> {骨頭: 權重})
+    soft: 給了 bone 之後再設 P.soft = 權重函式 -> 「半硬」: 網格座標和硬綁時完全一樣 (UV 與烘好的貼圖不變), 但改用蒙皮;
+          小零件 (甲片、釘、繩) 整個用自己中心的權重, 所以是整片一起動、本身不變形, 大片的 (襯底、皮帶) 才逐點取權重。"""
 
     def __init__(self, name, bone, group, wfn):
         self.name, self.bone, self.group, self.wfn = name, bone, group, wfn
+        self.soft = None
         self.bm = bmesh.new()
         self.mats, self.groups = [], []
         self.dl = self.bm.verts.layers.deform.verify()
@@ -688,6 +694,14 @@ def axis_z(c):
     return Vector((0, 0, c.z))
 
 
+def torso_w(co):
+    """身甲的權重: 胸甲、腹甲不再各自硬綁一根骨頭, 而是依高度在 hips / spine / chest 之間漸變。
+    腰一彎一扭, 每一排甲片各動一點、彼此滑動, 兩段之間就不會張開一道縫。"""
+    h = sstep(1.085, 1.000, co.z)
+    c = sstep(1.12, 1.31, co.z)
+    return {'hips': h, 'spine': 1 - h - c, 'chest': c}
+
+
 def rings_of(profile, i0, i1, shrink=0.0):
     return [(0, cy, z, rx - shrink, ry - shrink) for (z, rx, ry, cy) in profile[i0:i1 + 1]]
 
@@ -947,8 +961,35 @@ def build_rig(prefix):
                 tot = sum(dv.values())
                 for k in dv.keys():
                     dv[k] = dv[k] / tot
+        if P.soft:                                   # 半硬: 小零件以自己的中心取權重 (整片一起動), 大片的逐點取
+            seen = set()
+            bm.verts.index_update()
+            for v0 in bm.verts:
+                if v0.index in seen:
+                    continue
+                comp, stack = [], [v0]
+                seen.add(v0.index)
+                while stack:
+                    v = stack.pop()
+                    comp.append(v)
+                    for e in v.link_edges:
+                        w = e.other_vert(v)
+                        if w.index not in seen:
+                            seen.add(w.index)
+                            stack.append(w)
+                lo = Vector([min(v.co[k] for v in comp) for k in range(3)])
+                hi = Vector([max(v.co[k] for v in comp) for k in range(3)])
+                whole = P.soft((lo + hi) / 2) if (hi - lo).length < SOFT_PIECE else None
+                for v in comp:
+                    dv = v[P.dl]
+                    dv.clear()
+                    ws = whole or P.soft(v.co)
+                    tot = sum(ws.values())
+                    for g, w in ws.items():
+                        if w > 1e-4:
+                            dv[P.gi(g)] = w / tot
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-        head = Vector((0, 0, 0)) if P.wfn else BONES[P.bone][0]
+        head = BONES[P.bone][0] if P.bone else Vector((0, 0, 0))
         rest = np.array([v.co[:] for v in bm.verts], dtype=np.float32)
         bmesh.ops.translate(bm, verts=bm.verts[:], vec=-head)
         me = bpy.data.meshes.new(P.name)
@@ -969,11 +1010,12 @@ def build_rig(prefix):
         ob = bpy.data.objects.new(P.name, me)
         colls[P.group].objects.link(ob)
         ob.parent = arm
-        if P.wfn:
+        if P.wfn or P.soft:
             for g in P.groups:
                 ob.vertex_groups.new(name=g)
             md = ob.modifiers.new('Armature', 'ARMATURE')
             md.object = arm
+            ob.location = head
         else:
             b = arm_data.bones[P.bone]
             ob.parent_type = 'BONE'
@@ -1492,7 +1534,7 @@ def bake_textures(samples=24):
             imgs = {}
             for kind in ('color', 'orm', 'normal'):
                 img = bpy.data.images.load(os.path.join(cache, f'{gname}_{kind}.png'))
-                img.name = f'{PREFIX}_{gname}_{kind}'
+                img.name = f'{gname}_{kind}'
                 if kind != 'color':
                     img.colorspace_settings.name = 'Non-Color'
                 img.pack()
@@ -1509,7 +1551,7 @@ def bake_textures(samples=24):
         mats = {m for o in obs for m in o.data.materials}
         imgs = {}
         for kind in ('color', 'orm', 'normal'):
-            img = bpy.data.images.new(f'{PREFIX}_{gname}_{kind}', size, size, alpha=False)
+            img = bpy.data.images.new(f'{gname}_{kind}', size, size, alpha=False)
             if kind != 'color':
                 img.colorspace_settings.name = 'Non-Color'
             imgs[kind] = img
@@ -1544,7 +1586,7 @@ def bake_textures(samples=24):
 def use_baked_materials(baked):
     for gname, (size, prefixes) in ATLAS.items():
         imgs = baked[gname]
-        m = bpy.data.materials.new(PREFIX + '_' + gname)
+        m = bpy.data.materials.new(gname)                 # 材質名 = 圖集名; 共用圖集的兵種 (臉、劍、灰綠袍系列) 材質同名, 進引擎可以合併
         b = principled(m)
         nt = m.node_tree
         L = nt.links.new
@@ -1572,13 +1614,23 @@ def use_baked_materials(baked):
             me.update()
 
 
+TEX_DIR = 'textures'            # 所有模型共用的貼圖資料夾: 同一張圖集 (臉、劍、灰綠袍、馬身...) 只存一份
+
+
 def export_glb(path, obs, yup=True, anim=True):
+    """renders/_full_*.glb (預覽用) 是內嵌貼圖的單一檔; 其餘匯出成 .gltf + .bin, 貼圖寫到 textures/ 共用"""
     bpy.ops.object.select_all(action='DESELECT')
     for o in obs:
         o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_animations=anim,
-                              export_animation_mode='ACTIONS', export_yup=yup,
-                              export_image_format='JPEG', export_jpeg_quality=88)
+    kw = dict(use_selection=True, export_animations=anim, export_animation_mode='ACTIONS', export_yup=yup,
+              export_image_format='JPEG', export_jpeg_quality=88)
+    if os.path.basename(path).startswith('_full'):
+        bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', **kw)
+    else:
+        path = os.path.splitext(path)[0] + '.gltf'
+        os.makedirs(os.path.join(OUT_DIR, TEX_DIR), exist_ok=True)
+        bpy.ops.export_scene.gltf(filepath=path, export_format='GLTF_SEPARATE',
+                                  export_texture_dir=os.path.relpath(os.path.join(OUT_DIR, TEX_DIR), os.path.dirname(path)), **kw)
     print('exported', os.path.relpath(path, OUT_DIR), flush=True)
 
 
@@ -1598,7 +1650,7 @@ def finish(base, weapons, weapon_files, export_heads=True, shade_extra=None, cac
     if pre_save:
         pre_save()
     blend = os.path.join(OUT_DIR, base + '.blend')
-    bpy.ops.wm.save_as_mainfile(filepath=blend)          # .blend 保留程序化材質
+    bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)          # .blend 保留程序化材質 (壓縮存檔, Blender 直接開得了)
     print('saved', blend)
     if os.environ.get('NOBAKE'):
         return
@@ -1629,7 +1681,7 @@ def finish(base, weapons, weapon_files, export_heads=True, shade_extra=None, cac
         me.transform((M @ to_world) if M is not None else (b.matrix_local.inverted() @ to_world))
         tmp = bpy.data.objects.new(fname, me)
         scene.collection.objects.link(tmp)
-        sub, fname_ = fname.split('/') if '/' in fname else ('weapons', fname)            # 'parts/xxx' -> parts/xxx.glb
+        sub, fname_ = fname.split('/') if '/' in fname else ('weapons', fname)            # 'parts/xxx' -> parts/xxx.gltf
         os.makedirs(os.path.join(OUT_DIR, sub), exist_ok=True)
         tmp.name = fname_
         export_glb(os.path.join(OUT_DIR, sub, fname_ + '.glb'), [tmp], yup=False, anim=False)

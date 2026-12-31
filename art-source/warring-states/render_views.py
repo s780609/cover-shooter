@@ -1,5 +1,5 @@
 """算出三視圖 / 姿勢預覽圖。 用法: python render_views.py [action] [frame] [tag] [views]
-環境變數: BLEND=檔名 (預設 wei_wuzu.blend), GLB=1 改算 wei_wuzu.glb (或給檔名), CLAY=1 素色, RES 寬度, SPP 取樣數, ORTHO 正交視野(公尺), CZ/CX/CY 視野中心, HIDE 以逗號分隔要隱藏的物件, FACE=A/B/C 選臉, CLOSE=1 頭部特寫"""
+環境變數: BLEND=檔名 (預設 wei_wuzu.blend), GLB=1 改算 wei_wuzu.gltf (或給檔名), CLAY=1 素色, RES 寬度, SPP 取樣數, ORTHO 正交視野(公尺), CZ/CX/CY 視野中心, HIDE 以逗號分隔要隱藏的物件, FACE=A/B/C 選臉, CLOSE=1 頭部特寫"""
 import bpy, sys, os
 from math import radians
 from mathutils import Vector
@@ -16,7 +16,7 @@ SPP = int(os.environ.get('SPP', '48'))
 if os.environ.get('GLB'):                       # 檢查匯出的 GLB (烘好的貼圖) 而不是 .blend
     bpy.ops.wm.read_factory_settings(use_empty=True)
     g = os.environ['GLB']
-    bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, 'wei_wuzu.glb' if g == '1' else g))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, 'wei_wuzu.gltf' if g == '1' else g))
 else:
     bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, os.environ.get('BLEND', 'wei_wuzu.blend')))
 scene = bpy.context.scene

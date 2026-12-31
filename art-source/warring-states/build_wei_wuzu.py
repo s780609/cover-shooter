@@ -2,7 +2,7 @@
 戰國初期 魏武卒 重裝步兵 —— 寫實版: 程序化建模 + 骨架 + 蒙皮
 執行:  blender -b -P build_wei_wuzu.py      或      python build_wei_wuzu.py (pip 的 bpy)
 需要同資料夾的 soldier_core.py、dims.py 與 organic/*.npz (由 build_organic.py 雕出的臉、手、靴等有機部位)。
-輸出: wei_wuzu.blend (含程序化材質) / wei_wuzu.glb (烘好的貼圖) / heads/ / weapons/
+輸出: wei_wuzu.blend (含程序化材質) / wei_wuzu.gltf (烘好的貼圖) / heads/ / weapons/
 """
 import soldier_core as core
 from soldier_core import *
@@ -26,6 +26,7 @@ GE_BUTT = (fk(READY)['hand.L'] @ G_L).z        # 握點離地高度 -> 握點以
 # 軀幹 (三屬之甲: 上身甲)
 # ----------------------------------------------------------------------------
 P = part('Torso_Chest', 'chest')
+P.soft = torso_w                    # 身甲依高度在 hips / spine / chest 之間漸變, 彎腰扭腰時不會裂開
 shoulder_cloth(P, 'cloth')                                         # 深衣: 肩與上胸的麻布
 loft(P, rings_of(TORSO, 4, 6, 0.003), 'lacing', seg=40, n=NT)
 lamellar(P, S_TORSO, 0, 1, 22, 4, 6, 2, axis_z)                    # 胸甲 (上緣平直)
@@ -36,11 +37,13 @@ collar(P)
 shoulder_straps(P)                                                 # 肩帶: 前後身甲以皮帶和銅扣相連
 
 P = part('Torso_Abdomen', 'spine')
+P.soft = torso_w
 loft(P, [(0, -0.007, 1.250, 0.180, 0.134)] + rings_of(TORSO, 6, 10, 0.003), 'lacing', seg=40, n=NT)
 lamellar(P, S_TORSO, 0, 1, 22, 6, 9, 3, axis_z)
 
 # 箭箙背帶: 右肩 -> 左腰, 繞背一圈
 P = part('Quiver_Strap', 'chest', 'Gear')
+P.soft = torso_w                    # 背帶貼著身甲, 跟著一起動
 pts, nrms = [], []
 
 
@@ -360,11 +363,11 @@ common_actions(READY)
 make_action('Strike_Ge', [(1, READY), (10, pose_strike_windup()), (15, pose_strike_hit()), (20, pose_strike_hit()), (32, READY)])
 core.arm.animation_data.action = bpy.data.actions['Stand_Ready']
 set_atlas({
-    'Body': (2048, ('UpperArm', 'Forearm', 'Hand', 'Fingers', 'Thumb', 'Thigh', 'Shin', 'Foot', 'Hips_Belt')),
-    'Armor': (4096, ('Torso', 'Pauldron', 'Tasset', 'Flap', 'Quiver_Strap')),
-    'Gear': (2048, ('Helmet', 'Plume', 'Quiver', 'Scabbard', 'RationBag')),
-    'Ge': (2048, ('Ge_Halberd',)),              # 武器各自一組貼圖, 可以單獨拿去用
-    'Crossbow': (2048, ('Crossbow',)),
+    'WeiBody': (2048, ('UpperArm', 'Forearm', 'Hand', 'Fingers', 'Thumb', 'Thigh', 'Shin', 'Foot', 'Hips_Belt')),
+    'WeiArmor': (4096, ('Torso', 'Pauldron', 'Tasset', 'Flap', 'Quiver_Strap')),
+    'WeiGear': (2048, ('Helmet', 'Plume', 'Quiver', 'Scabbard', 'RationBag')),
+    'WeiGe': (2048, ('Ge_Halberd',)),              # 武器各自一組貼圖, 可以單獨拿去用
+    'WeiCrossbow': (2048, ('Crossbow',)),
     'Sword': (1024, ('Sword',)),
 })
 

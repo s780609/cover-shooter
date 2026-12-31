@@ -107,7 +107,14 @@ def in_chest(c):
     return Vector((0, -0.42, c.z))
 
 
+def peytral_w(co):
+    """當胸掛在胸前和兩肩上: 前胸中央跟著 chest, 兩側的垂片越往下越跟著同側的上臂 (f_upper) 擺"""
+    k = 0.50 * sstep(1.12, 0.80, co.z) * sstep(0.10, 0.22, abs(co.x))
+    return {'chest': 1 - k, 'f_upper' + ('.L' if co.x >= 0 else '.R'): k}
+
+
 P = part('Peytral', 'chest', 'Gear')
+P.soft = peytral_w
 sheet(P, lambda u, v: S_pe(u, v) - (S_pe(u, v) - in_chest(S_pe(u, v))).normalized() * 0.004, 36, 22, 'lacing', thick=0.002)
 lamellar(P, S_pe, 0, 1, 22, 0, 1, 9, in_chest, **HLAM)
 for path in (line(0, 0, 1, 0, 36), line(0, 1, 1, 1, 36), line(0, 0, 0, 1), line(1, 0, 1, 1)):
@@ -135,7 +142,14 @@ def in_hind(c):
     return Vector((0, c.y, 1.0))
 
 
+def crupper_w(co):
+    """搭後蓋在腰臀上: 臀頂跟著 hind, 兩側的垂片越往下越跟著同側的股 (h_thigh) 擺"""
+    k = 0.50 * sstep(1.15, 0.78, co.z) * sstep(0.12, 0.24, abs(co.x))
+    return {'hind': 1 - k, 'h_thigh' + ('.L' if co.x >= 0 else '.R'): k}
+
+
 P = part('Crupper', 'hind', 'Gear')
+P.soft = crupper_w
 sheet(P, lambda u, v: S_cu(u, v) - (S_cu(u, v) - in_hind(S_cu(u, v))).normalized() * 0.004, 36, 24, 'lacing', thick=0.002)
 lamellar(P, S_cu, 0, 1, 24, 0, 1, 8, in_hind, **HLAM)
 for path in (line(0, 0, 1, 0, 36), line(0, 1, 1, 1, 36), line(0, 0, 0, 1), line(1, 0, 1, 1)):

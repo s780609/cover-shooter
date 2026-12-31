@@ -6,8 +6,8 @@
     秦銳士: QinCollar (盆領) / QinTasset + QinFlap (長甲裙, 取代 Tasset + Flap) / QinBracer / QinGreave / QinBrow (冑額飾)
     重騎兵: CavBoot.L/R (長靴, 取代 Wrap + Foot) / CavBowcase (左腰的弓囊) / Quiver (不用背帶, 掛在腰帶上) / QinBracer
 執行:  python build_bu_zu.py        (NOBAKE=1 只存 bu_zu.blend)
-輸出:  bu_zu.blend (全部零件都在, 預設顯示長戟步兵) / nu_bing.glb gong_bing.glb chang_ji.glb dun_bing.glb qin_ruishi.glb zhong_qibing.glb
-       weapons/crossbow_light.glb bow.glb long_ji.glb ge_long.glb shield.glb long_sword.glb spear.glb
+輸出:  bu_zu.blend (全部零件都在, 預設顯示長戟步兵) / nu_bing.gltf gong_bing.gltf chang_ji.gltf dun_bing.gltf qin_ruishi.gltf zhong_qibing.gltf
+       weapons/crossbow_light.gltf bow.gltf long_ji.gltf ge_long.gltf shield.gltf long_sword.gltf spear.gltf
 """
 import soldier_core as core
 from soldier_core import *
@@ -117,6 +117,7 @@ SWORD_LEN = (fk(pose_sword())['hand.R'] @ G_R).z  # 長劍握點到劍尖
 # 軀幹: 袍的肩 + 交領 + 紅繩編綴的甲
 # ----------------------------------------------------------------------------
 P = part('Torso_Chest', 'chest')
+P.soft = torso_w                    # 身甲依高度在 hips / spine / chest 之間漸變, 彎腰扭腰時不會裂開
 shoulder_cloth(P, 'robe')
 loft(P, rings_of(TORSO, 4, 6, 0.003), 'lacing', seg=40, n=NT)
 lamellar(P, S_TORSO, 0, 1, 24, 4, 6, 3, axis_z, **LAM)
@@ -126,6 +127,7 @@ collar(P, 'linen', 'robe', slim=0.80)
 shoulder_straps(P, 'leather', studs=True)
 
 P = part('Torso_Abdomen', 'spine')
+P.soft = torso_w
 loft(P, [(0, -0.007, 1.250, 0.180, 0.134)] + rings_of(TORSO, 6, 10, 0.003), 'lacing', seg=40, n=NT)
 lamellar(P, S_TORSO, 0, 1, 24, 6, 9, 4, axis_z, **LAM)
 
@@ -461,6 +463,7 @@ build_side(-1)
 # ----------------------------------------------------------------------------
 MS = sword_and_scabbard('scab_dark')
 P = part('Quiver_Strap', 'chest', 'Gear')
+P.soft = torso_w                    # 背帶貼著身甲, 跟著一起動
 quiver_strap(P, 'leather', 0.0165, flip=True)
 P = part('Quiver', 'hips', 'Gear')                                                                   # 箭箙斜掛在右後腰
 QT, QB = Vector((-0.262, 0.150, 1.085)), Vector((-0.085, 0.205, 0.775))

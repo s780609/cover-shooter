@@ -1,7 +1,7 @@
 """
-戰國 戰車 (單輈雙輪, 一車三乘) —— 車體; 馬與乘員是另外的模型 (horse.glb / che_bing.glb)
+戰國 戰車 (單輈雙輪, 一車三乘) —— 車體; 馬與乘員是另外的模型 (horse.gltf / che_bing.gltf)
 執行:  python build_chariot.py (pip 的 bpy)    需要同資料夾的 soldier_core.py、dims.py、organic/
-輸出: chariot.blend (含程序化材質) / chariot.glb (烘好的貼圖)
+輸出: chariot.blend (含程序化材質) / chariot.gltf (烘好的貼圖)
 
 座標: Z 向上, 車頭朝 -Y, 車左 = +X, 單位公尺, 原點在兩輪中間的地面。
 骨頭: root / body (車輿, 可上下顛) / wheel.L wheel.R (繞車軸轉) / pole (輈與衡軛) /

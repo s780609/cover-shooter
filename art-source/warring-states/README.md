@@ -1,21 +1,21 @@
 # 戰國兵種 3D 模型（Blender 腳本）
 
-照設定圖用 Blender 腳本建出來的寫實比例模型，含骨架、蒙皮、動作和烘好的貼圖。每個兵種的身體、臉、武器是分開的組件，組成部隊時可以各自替換；所有人物（步兵、車兵、騎兵）共用同一副 36 根骨頭的骨架，所以臉、劍、動作可以互換。只是原始檔備份，不會包進遊戲。
+照設定圖用 Blender 腳本建出來的寫實比例模型，含骨架、蒙皮、動作和烘好的貼圖，另有三級低面數版本（`lod/`）。每個兵種的身體、臉、武器是分開的組件，組成部隊時可以各自替換；所有人物（步兵、車兵、騎兵）共用同一副 36 根骨頭的骨架，所以臉、劍、動作可以互換。只是原始檔備份，不會包進遊戲。
 
 | 兵種 | 主檔 | 建模腳本 | 設定圖 |
 |---|---|---|---|
-| 魏武卒（重裝步兵） | `wei_wuzu.glb` | `build_wei_wuzu.py` | — |
-| 戟兵（皮甲） | `ji_bing.glb` | `build_ji_bing.py` | `refs/ji_bing.jpg` |
-| 戰馬（駕車的服馬） | `horse.glb` | `build_horse.py` | `refs/horse.jpg` |
-| 戰車（單輈雙輪） | `chariot.glb` | `build_chariot.py` | `refs/chariot.jpg` |
-| 車兵（戰車上的三名乘員） | `che_bing.glb` | `UNIT=che build_ji_bing.py` | `refs/chariot.jpg` |
-| 弩兵 | `nu_bing.glb` | `build_bu_zu.py` | `refs/nu_bing.png` |
-| 弓兵 | `gong_bing.glb` | `build_bu_zu.py` | `refs/gong_bing.png` |
-| 長戟步兵 | `chang_ji.glb` | `build_bu_zu.py` | `refs/chang_ji.png` |
-| 盾兵 | `dun_bing.glb` | `build_bu_zu.py` | `refs/dun_bing.png` |
-| 秦國銳士 | `qin_ruishi.glb` | `build_bu_zu.py` | `refs/qin_ruishi.png` |
-| 重騎兵 | `zhong_qibing.glb` | `build_bu_zu.py` | `refs/zhong_qibing.jpg` |
-| 披甲戰馬（重騎兵的坐騎） | `horse_armored.glb` | `UNIT=armored build_horse.py` | `refs/armored_horse.png` |
+| 魏武卒（重裝步兵） | `wei_wuzu.gltf` | `build_wei_wuzu.py` | — |
+| 戟兵（皮甲） | `ji_bing.gltf` | `build_ji_bing.py` | `refs/ji_bing.jpg` |
+| 戰馬（駕車的服馬） | `horse.gltf` | `build_horse.py` | `refs/horse.jpg` |
+| 戰車（單輈雙輪） | `chariot.gltf` | `build_chariot.py` | `refs/chariot.jpg` |
+| 車兵（戰車上的三名乘員） | `che_bing.gltf` | `UNIT=che build_ji_bing.py` | `refs/chariot.jpg` |
+| 弩兵 | `nu_bing.gltf` | `build_bu_zu.py` | `refs/nu_bing.png` |
+| 弓兵 | `gong_bing.gltf` | `build_bu_zu.py` | `refs/gong_bing.png` |
+| 長戟步兵 | `chang_ji.gltf` | `build_bu_zu.py` | `refs/chang_ji.png` |
+| 盾兵 | `dun_bing.gltf` | `build_bu_zu.py` | `refs/dun_bing.png` |
+| 秦國銳士 | `qin_ruishi.gltf` | `build_bu_zu.py` | `refs/qin_ruishi.png` |
+| 重騎兵 | `zhong_qibing.gltf` | `build_bu_zu.py` | `refs/zhong_qibing.jpg` |
+| 披甲戰馬（重騎兵的坐騎） | `horse_armored.gltf` | `UNIT=armored build_horse.py` | `refs/armored_horse.png` |
 
 **魏武卒**
 
@@ -66,38 +66,52 @@
 
 ![披甲戰馬](previews/horse_armored.jpg)
 
-**重騎兵上馬**（上排 `Ride` 配馬的 `Idle`；下排 `Ride_Thrust` 配 `Gallop`）
+披甲戰馬奔跑（`Gallop` 第 3、9、13 格）：當胸、搭後的下半截跟著前後腿擺動
+
+![披甲戰馬奔跑](previews/horse_armored_gallop.jpg)
+
+**重騎兵上馬**（左兩張 `Ride` 配馬的 `Idle`；右兩張 `Ride_Thrust` 配 `Gallop`）
 
 ![重騎兵與披甲戰馬](previews/cavalry.jpg)
 
+**低面數版本**（長戟步兵，原檔與 LOD1–3）
+
+![LOD](previews/lod.jpg)
+
 ## 檔案
+
+模型是 `.gltf`（場景、骨架、動作的描述）＋ `.bin`（網格與動作資料）＋ `textures/` 裡的 JPEG 三種檔案一組，搬動時要一起搬、相對位置不變。貼圖全部集中在 `textures/`，同一張圖只存一份：六個灰綠袍兵種共用同一套、三張臉和劍全部人物共用、披甲戰馬和戰馬共用馬身那張。同系列的主檔也共用 `.bin`（`bu_zu.bin` 給灰綠袍六個兵種，`ji_che.bin` 給戟兵和車兵），重複的網格只存一份。
 
 | 檔案 | 內容 |
 |---|---|
-| `wei_wuzu.glb` | 魏武卒主檔：身體、盔甲、兜鍪、隨身裝備，加上預設的臉 `Head_A`；含骨架、蒙皮、全部動作和貼圖。**不含武器** |
-| `ji_bing.glb` | 戟兵主檔：皮甲、皮冑、長袖袍、綁腿、劍鞘、乾糧袋，加上 `Head_A`；骨架和動作同上。**不含武器** |
-| `heads/head_a.glb`、`head_b.glb`、`head_c.glb` | 三種臉，各自一個蒙皮網格（皮膚＋鬚眉＋眼）和自己的貼圖；所有步兵共用 |
-| `weapons/ge_halberd.glb` | 戈，原點在握點，座標是 `prop.L` 骨頭的區域座標 |
-| `weapons/ji_halberd.glb` | 戟（矛頭＋橫枝），座標是 `prop.R` 骨頭的區域座標 |
-| `weapons/crossbow.glb` | 弩，原點在握點，座標是 `prop.R` 骨頭的區域座標 |
-| `weapons/sword_sheathed.glb` | 插在鞘裡的劍，座標是 `scabbard` 骨頭的區域座標；所有步兵共用 |
-| `weapons/sword.glb` | 拔出來的劍，握把中心在原點，劍身朝 +Y，可以直接掛到 `prop.L` / `prop.R` |
-| `weapons/bow.glb` | 弓（上了弦），座標是 `prop.L` 骨頭的區域座標；弓兵和車左共用 |
-| `weapons/crossbow_light.glb` | 弩兵的弩，座標是 `prop.R` |
-| `weapons/long_ji.glb`、`ge_long.glb`、`spear.glb`、`long_sword.glb` | 長戟、長柄戈、騎兵的矛、秦銳士的長銅劍，座標都是 `prop.R`；長柄的鐏在站姿時剛好拄地 |
-| `weapons/shield.glb` | 盾兵的大盾（紅漆面、銅包邊與盾泡，背面是木板、橫帶和握把），座標是 `prop.L` |
+| `textures/` | 所有模型共用的貼圖，檔名是 `<材質名>_color.jpg`、`_orm.jpg`、`_normal.jpg`（見下面「貼圖」） |
+| `lod/` | 低面數版本：`<名稱>_lod1.gltf`、`_lod2`、`_lod3`，骨架、動作、材質、貼圖都和原檔相同，可以直接替換（見下面「低面數版本」） |
+| `wei_wuzu.gltf`（＋`wei_wuzu.bin`） | 魏武卒主檔：身體、盔甲、兜鍪、隨身裝備，加上預設的臉 `Head_A`；含骨架、蒙皮、全部動作和貼圖。**不含武器** |
+| `ji_bing.gltf`（＋`ji_che.bin`） | 戟兵主檔：皮甲、皮冑、長袖袍、綁腿、劍鞘、乾糧袋，加上 `Head_A`；骨架和動作同上。**不含武器** |
+| `heads/head_a.gltf`、`head_b.gltf`、`head_c.gltf` | 三種臉，各自一個蒙皮網格（皮膚＋鬚眉＋眼）和自己的貼圖；所有人物共用 |
+| `weapons/ge_halberd.gltf` | 戈，原點在握點，座標是 `prop.L` 骨頭的區域座標 |
+| `weapons/ji_halberd.gltf` | 戟（矛頭＋橫枝），座標是 `prop.R` 骨頭的區域座標 |
+| `weapons/crossbow.gltf` | 弩，原點在握點，座標是 `prop.R` 骨頭的區域座標 |
+| `weapons/sword_sheathed.gltf` | 插在鞘裡的劍，座標是 `scabbard` 骨頭的區域座標；所有步兵共用 |
+| `weapons/sword.gltf` | 拔出來的劍，握把中心在原點，劍身朝 +Y，可以直接掛到 `prop.L` / `prop.R` |
+| `weapons/bow.gltf` | 弓（上了弦），座標是 `prop.L` 骨頭的區域座標；弓兵和車左共用 |
+| `weapons/crossbow_light.gltf` | 弩兵的弩，座標是 `prop.R` |
+| `weapons/long_ji.gltf`、`ge_long.gltf`、`spear.gltf`、`long_sword.gltf` | 長戟、長柄戈、騎兵的矛、秦銳士的長銅劍，座標都是 `prop.R`；長柄的鐏在站姿時剛好拄地 |
+| `weapons/shield.gltf` | 盾兵的大盾（紅漆面、銅包邊與盾泡，背面是木板、橫帶和握把），座標是 `prop.L` |
 | `wei_wuzu.blend`、`ji_bing.blend` | Blender 5.3 檔，含程序化材質（Cycles）和 UV；三張臉和武器都在裡面，`Head_B`、`Head_C` 預設隱藏 |
-| `horse.glb`、`horse.blend` | 戰馬：棗騮馬身、鬃尾、轡頭、鞍墊與挽具；25 根骨頭，動作 `Idle`、`Walk`（32 格循環）、`Gallop`（16 格循環）。`Reins` 是由銜拉到車衡的轡繩，單獨使用時可以關掉 |
+| `horse.gltf`、`horse.blend` | 戰馬：棗騮馬身、鬃尾、轡頭、鞍墊與挽具；25 根骨頭，動作 `Idle`、`Walk`（32 格循環）、`Gallop`（16 格循環）。`Reins` 是由銜拉到車衡的轡繩，單獨使用時可以關掉 |
 | `horse_sdf.py`、`build_horse_organic.py`、`build_horse.py` | 馬身的隱式曲面（照設定圖側面輪廓放樣）→ 取網格存成 `organic/horse.npz` → 骨架、蒙皮、鬃尾、鞍轡、步態、烘貼圖 |
 | `preview_horse.py` | 不經 Blender 直接把馬身算成素色圖，並疊上設定圖輪廓比對 |
-| `horse_armored.glb`、`horse_armored.blend` | 披甲戰馬：和 `horse.glb` 同一匹馬身、同一張馬身貼圖，換成面簾、頸甲、當胸、搭後、鞍與鞍韉、肚帶、韁繩、束尾；27 根骨頭（多了 `saddle`、`rein`），動作同 `horse.glb`。不含鬃毛（被頸甲蓋住） |
+| `horse_armored.gltf`、`horse_armored.blend` | 披甲戰馬：和 `horse.gltf` 同一匹馬身、同一張馬身貼圖，換成面簾、頸甲、當胸、搭後、鞍與鞍韉、肚帶、韁繩、束尾；27 根骨頭（多了 `saddle`、`rein`），動作同 `horse.gltf`。不含鬃毛（被頸甲蓋住） |
 | `horse_barding.py` | 披甲戰馬的馬甲和鞍具，由 `build_horse.py` 在 `UNIT=armored` 時載入 |
-| `chariot.glb`、`chariot.blend`、`build_chariot.py` | 戰車車體：車輿、軸、兩輪、輈與衡軛、轡繩；10 根骨頭，動作 `Rest`、`Roll`（輪子轉一圈，48 格循環，車輿微微顛動） |
-| `che_bing.glb`、`che_bing.blend` | 車兵主檔：和戟兵同款的皮甲、皮冑，袍是米色；動作多了 `Drive`（御者執轡）、`Hold_Bow`、`Aim_Bow`。**不含武器、髮髻、箭箙** |
-| `parts/hair_topknot.glb`、`quiver.glb`、`quiver_strap.glb` | 車左弓手用的零件：束髮髮髻（取代皮冑）、背上的箭箙、箭箙背帶 |
-| `nu_bing.glb`、`gong_bing.glb`、`chang_ji.glb`、`dun_bing.glb`、`qin_ruishi.glb`、`zhong_qibing.glb` | 灰綠袍系列六個兵種的主檔，各含身體、甲、該兵種的零件和 `Head_A`。**不含武器** |
+| `chariot.gltf`、`chariot.blend`、`build_chariot.py` | 戰車車體：車輿、軸、兩輪、輈與衡軛、轡繩；10 根骨頭，動作 `Rest`、`Roll`（輪子轉一圈，48 格循環，車輿微微顛動） |
+| `che_bing.gltf`（＋`ji_che.bin`）、`che_bing.blend` | 車兵主檔：和戟兵同款的皮甲、皮冑，袍是米色；動作多了 `Drive`（御者執轡）、`Hold_Bow`、`Aim_Bow`。**不含武器、髮髻、箭箙** |
+| `parts/hair_topknot.gltf`、`quiver.gltf`、`quiver_strap.gltf` | 車左弓手用的零件：束髮髮髻（取代皮冑）、背上的箭箙、箭箙背帶 |
+| `nu_bing.gltf`、`gong_bing.gltf`、`chang_ji.gltf`、`dun_bing.gltf`、`qin_ruishi.gltf`、`zhong_qibing.gltf` | 灰綠袍系列六個兵種的主檔（共用 `bu_zu.bin`），各含身體、甲、該兵種的零件和 `Head_A`。**不含武器** |
 | `bu_zu.blend`、`bu_zu_units.json` | 灰綠袍系列的總檔：六個兵種的全部零件和武器都在裡面，預設顯示長戟步兵；`bu_zu_units.json` 列出每個兵種用哪些物件 |
 | `assemble_chariot.py`、`assemble_cavalry.py` | 把戰車＋馬＋乘員、騎兵＋披甲戰馬組在一起的示範（也是預覽圖的來源） |
+| `make_lod.py` | 從匯出的 `.gltf` 產生 `lod/` 裡的三級低面數版本 |
+| `pack_shared.py` | 把同系列主檔的 `.bin` 合併成共用的一個（不需要 Blender） |
 | `soldier_core.py` | 共用核心：骨架、姿勢與動作、幾何工具、甲片、衣領、手、頭、劍、材質、展 UV、烘貼圖、匯出 |
 | `build_wei_wuzu.py`、`build_ji_bing.py`、`build_bu_zu.py` | 各兵種自己的造型，建完後呼叫核心烘貼圖並輸出上面的檔。`build_ji_bing.py` 加 `UNIT=che` 就是車兵；`build_bu_zu.py` 一次建出灰綠袍系列六個兵種 |
 | `build_organic.py` | 用隱式曲面雕出三種頭型、手臂、握拳的手、靴、護臂、穿草鞋的腳，並把人像對位成臉部貼圖，存成 `organic/*.npz` 和 `organic/face_*.png` |
@@ -106,7 +120,7 @@
 | `dims.py` | 共用的人體尺寸（肩、肘、腕、髖、膝、踝、頭、握點） |
 | `sdf_tools.py` | 隱式曲面工具（基本形狀、平滑聯集、雜訊、marching cubes） |
 | `preview_organic.py` | 單獨預覽 `organic/*.npz` |
-| `render_views.py` | 算三視圖和姿勢預覽圖（`BLEND=ji_bing.blend` 或 `GLB=ji_bing.glb` 指定檔案） |
+| `render_views.py` | 算三視圖和姿勢預覽圖（`BLEND=ji_bing.blend` 或 `GLB=ji_bing.gltf` 指定檔案，`lod/` 裡的檔也可以） |
 
 ## 組件怎麼用
 
@@ -120,7 +134,7 @@
 
 眉毛和鬍渣都在貼圖上，沒有另外的立體鬚眉；眼球是立體的。
 
-換臉的做法是把主檔裡的 `Head_A` 網格拿掉（或隱藏），再把 `heads/head_b.glb` 的網格綁到主檔的骨架上。在 Unity 裡就是把那張臉的 `SkinnedMeshRenderer` 的 `bones` 依名稱對到主檔的骨頭、`rootBone` 指到 `hips`。兜鍪是另一個物件（`Helmet`，掛在 `head` 骨頭上），三張臉共用。三張臉也可以直接裝到戟兵身上，做法相同。
+換臉的做法是把主檔裡的 `Head_A` 網格拿掉（或隱藏），再把 `heads/head_b.gltf` 的網格綁到主檔的骨架上。在 Unity 裡就是把那張臉的 `SkinnedMeshRenderer` 的 `bones` 依名稱對到主檔的骨頭、`rootBone` 指到 `hips`。兜鍪是另一個物件（`Helmet`，掛在 `head` 骨頭上），三張臉共用。三張臉也可以直接裝到戟兵身上，做法相同。
 
 **武器**：每把武器是一個不帶骨架的獨立網格，各有自己的貼圖。放到對應骨頭底下、位移和旋轉歸零就會對位：
 
@@ -148,7 +162,7 @@
 | `Helmet`（冑、護頸甲片、護耳） | `head` | | | ● | ● | ● | ● |
 | `Pauldron.L/R`（披膊） | `pauldron` | | | ● | ● | ● | ● |
 | `Quiver`（箭箙，掛在右後腰） | `hips` | ● | ● | | | | ● |
-| `Quiver_Strap`（斜背帶） | `chest` | ● | ● | | | | |
+| `Quiver_Strap`（斜背帶） | 半硬，同身甲 | ● | ● | | | | |
 | `Tasset.L/R`、`Flap_Front/Back`（短甲裙） | `tasset`、`flap_*` | ● | ● | ● | ● | | ● |
 | `QinTasset.L/R`、`QinFlap_Front/Back`（及膝長甲裙） | 同上 | | | | | ● | |
 | `QinCollar`（盆領）、`QinBrow`（冑的額飾） | `chest`、`head` | | | | | ● | |
@@ -158,15 +172,16 @@
 | `CavBoot.L/R`（長靴） | 蒙皮 | | | | | | ● |
 | `CavBowcase`（左腰的弓囊和弓） | `hips` | | | | | | ● |
 
-**戰車**：`chariot.glb` 的骨架上有五根用來對位的骨頭。把人物骨架的原點放到 `seat.L`（車左弓手）、`seat.C`（御者）、`seat.R`（車右戟兵）上，把 `horse.glb` 的原點放到 `hitch.L`、`hitch.R` 上就會對齊：軛剛好架在馬的頸根，轡繩末端剛好在御者 `Drive` 姿勢的兩手。三名乘員都用 `che_bing.glb`：車右戴冑、掛戟（`Stand_Ready`）；御者戴冑、不拿武器（`Drive`）；車左把 `Helmet` 換成 `parts/hair_topknot.glb`，加上 `parts/quiver.glb`、`quiver_strap.glb`，左手掛弓（`Hold_Bow`）。`wheel.L`、`wheel.R` 繞車軸轉，`body` 可以做顛簸。
+**戰車**：`chariot.gltf` 的骨架上有五根用來對位的骨頭。把人物骨架的原點放到 `seat.L`（車左弓手）、`seat.C`（御者）、`seat.R`（車右戟兵）上，把 `horse.gltf` 的原點放到 `hitch.L`、`hitch.R` 上就會對齊：軛剛好架在馬的頸根，轡繩末端剛好在御者 `Drive` 姿勢的兩手。三名乘員都用 `che_bing.gltf`：車右戴冑、掛戟（`Stand_Ready`）；御者戴冑、不拿武器（`Drive`）；車左把 `Helmet` 換成 `parts/hair_topknot.gltf`，加上 `parts/quiver.gltf`、`quiver_strap.gltf`，左手掛弓（`Hold_Bow`）。`wheel.L`、`wheel.R` 繞車軸轉，`body` 可以做顛簸。
 
-**騎兵**：`zhong_qibing.glb` 的 `Ride`、`Ride_Thrust` 是騎姿，這兩個動作裡骨架原點就是鞍上的坐點。把騎兵骨架掛到 `horse_armored.glb` 的 `saddle` 骨頭底下（位移和旋轉歸零）就會坐在鞍上並跟著馬身起伏；再把馬的 `rein` 骨頭（韁繩末端，平常搭在鞍前）移到騎兵的 `prop.L`，韁繩就會接到他的左手。右手是矛（`prop.R`）。
+**騎兵**：`zhong_qibing.gltf` 的 `Ride`、`Ride_Thrust` 是騎姿，這兩個動作裡骨架原點就是鞍上的坐點。把騎兵骨架掛到 `horse_armored.gltf` 的 `saddle` 骨頭底下（位移和旋轉歸零）就會坐在鞍上並跟著馬身起伏；再把馬的 `rein` 骨頭（韁繩末端，平常搭在鞍前）移到騎兵的 `prop.L`，韁繩就會接到他的左手。右手是矛（`prop.R`）。
 
 ## 結構
 
-- 座標：Z 向上，角色面向 -Y，單位公尺。Rest pose 是 T-pose。身高約 1.73 m（不含盔）。匯出的 glb 依 glTF 慣例是 Y 向上（武器例外，見上）。
-- 人物 36 根骨頭。三角面數（含一張臉）：魏武卒約 24 萬，戟兵約 26 萬，車兵約 20 萬，灰綠袍系列 21–24 萬；臉每張約 6.1 萬，戈 2,520、弩 2,172、劍 1,480、大盾 14,744、其餘兵器約 1,000–2,600。戰車 3.5 萬。
-- 硬質部位（甲、盔、箭箙、劍鞘）各自以 bone parent 綁在一根骨頭上。
+- 座標：Z 向上，角色面向 -Y，單位公尺。Rest pose 是 T-pose。身高約 1.73 m（不含盔）。匯出的 glTF 依慣例是 Y 向上（武器例外，見上）。
+- 人物 36 根骨頭。原檔的三角面數（含一張臉）：魏武卒約 24 萬，戟兵、車兵約 20 萬，灰綠袍系列 21–24 萬；臉每張約 6.1 萬，戈 2,520、弩 2,172、劍 1,480、大盾 14,744、其餘兵器約 1,000–2,600。戰車 3.5 萬。低面數版本見下面。
+- 硬質部位（盔、披膊、甲裙、箭箙、劍鞘）各自以 bone parent 綁在一根骨頭上。
+- 身甲（`Torso_Chest`、`Torso_Abdomen`）和貼身的箭箙背帶是「半硬」的：每一片甲片整片跟著骨頭動、本身不變形，但各排的權重依高度在 `hips`、`spine`、`chest` 之間漸變，彎腰、扭腰時甲片一排排互相滑動，胸甲和腹甲之間不會張開。披甲戰馬的當胸、搭後也是同樣做法，下半截一半跟著 `f_upper`、`h_thigh`（前後腿的上段）。
 - 皮膚、衣袖、褲、靴、臉共 20 個物件用 Armature 蒙皮；物件依肢段分開，但關節兩側共用同一圈頂點的權重，彎曲時不會裂開。
 - 手臂：`UpperArm`、`Pauldron`（披膊）、`Forearm`（含護臂）、`Hand`、`Fingers`、`Thumb`，左右各一（`.L` / `.R`），對應骨頭 `upper_arm`、`pauldron`、`forearm`、`hand`、`fingers`、`thumb`。
 - 腿：`Thigh`、`Tasset`（髀褌，跟著大腿動）、`Shin`、`Foot`，左右各一。
@@ -194,34 +209,53 @@
 
 ## 貼圖
 
-glb 裡的材質是烘好的貼圖，每組各有底色、ORM（G = 粗糙度、B = 金屬度）和切線空間法線三張 JPEG：
+材質是烘好的貼圖，每組各有底色、ORM（G = 粗糙度、B = 金屬度）和切線空間法線三張 JPEG，放在 `textures/`，檔名是 `<材質名>_color.jpg`、`_orm.jpg`、`_normal.jpg`。材質名在所有檔案裡都一樣，進引擎後同名的材質就是同一份，建一次就好：
 
 | 材質 | 尺寸 | 範圍 |
 |---|---|---|
-| `WeiWuzu_Body` | 2048 | 手臂、手、衣袖、褲、靴、腰帶 |
-| `WeiWuzu_Armor` | 4096 | 胸甲、深衣的肩領、披膊、髀褌、前後甲裙、箭箙背帶 |
-| `WeiWuzu_Gear` | 2048 | 兜鍪、盔纓、箭箙、劍鞘、乾糧袋 |
-| `WeiWuzu_Head_A` / `_B` / `_C` | 2048 | 各一張臉 |
-| `WeiWuzu_Ge`、`WeiWuzu_Crossbow` | 2048 | 戈、弩 |
-| `WeiWuzu_Sword` | 1024 | 劍 |
-| `JiBing_JiBody` | 2048 | 戟兵：手、袖、前臂纏布、褲、綁腿、鞋、腰帶 |
-| `JiBing_JiArmor` | 4096 | 戟兵：皮甲、袍的肩領、披膊、裙甲 |
-| `JiBing_JiGear` | 2048 | 戟兵：皮冑、劍鞘、乾糧袋 |
-| `JiBing_Ji` | 2048 | 戟 |
-| `CheBing_CheBody` / `CheArmor` / `CheGear` | 2048 / 4096 / 2048 | 車兵：範圍同戟兵；`CheGear` 另含髮髻、箭箙和背帶 |
-| `CheBing_Bow` | 1024 | 弓（弓兵也用這張） |
-| `BuZu_BzBody` | 2048 | 灰綠袍系列：手、袖、束腕、褲、行縢、草鞋、腰帶 |
-| `BuZu_BzArmor` | 4096 | 胸甲、袍的肩領、短甲裙 |
-| `BuZu_BzGear` | 2048 | 頭巾與髮髻、箭箙和背帶、劍鞘 |
-| `BuZu_BzHeavy` | 2048 | 冑、披膊 |
-| `BuZu_BzQin` | 2048 | 秦銳士的盆領、長甲裙、護臂、脛甲、額飾 |
-| `BuZu_BzCav` | 2048 | 重騎兵的長靴、弓囊 |
-| `BuZu_BzPole`、`BzShield`、`BzCrossbow` | 2048 / 2048 / 1024 | 長戟、長柄戈、矛、長劍共用一張；大盾；輕弩 |
-| `Chariot_ChariotBox` / `ChariotRun` | 4096 / 2048 | 車輿；軸、輪、輈、衡軛、轡繩 |
-| `Horse_Horse` / `HorseTack` | 4096 / 2048 | 馬身、鬃、尾；挽具與轡頭 |
-| `HorseArmored_Horse` / `HorseArmor` / `HorseSaddle` | 4096 / 4096 / 2048 | 披甲戰馬：馬身（和上面同一張圖）；面簾、頸甲、當胸、搭後；鞍、鞍韉、轡頭、韁繩、束尾 |
+| `Head_A` / `Head_B` / `Head_C` | 2048 | 各一張臉（所有人物共用） |
+| `Sword` | 1024 | 劍（所有人物共用） |
+| `WeiBody` | 2048 | 魏武卒：手臂、手、衣袖、褲、靴、腰帶 |
+| `WeiArmor` | 4096 | 魏武卒：胸甲、深衣的肩領、披膊、髀褌、前後甲裙、箭箙背帶 |
+| `WeiGear` | 2048 | 魏武卒：兜鍪、盔纓、箭箙、劍鞘、乾糧袋 |
+| `WeiGe`、`WeiCrossbow` | 2048 | 戈、弩 |
+| `JiBody` | 2048 | 戟兵：手、袖、前臂纏布、褲、綁腿、鞋、腰帶 |
+| `JiArmor` | 4096 | 戟兵：皮甲、袍的肩領、披膊、裙甲 |
+| `JiGear` | 2048 | 戟兵：皮冑、劍鞘、乾糧袋 |
+| `Ji` | 2048 | 戟 |
+| `CheBody` / `CheArmor` / `CheGear` | 2048 / 4096 / 2048 | 車兵：範圍同戟兵；`CheGear` 另含髮髻、箭箙和背帶 |
+| `Bow` | 1024 | 弓（車左和弓兵共用） |
+| `BzBody` | 2048 | 灰綠袍系列：手、袖、束腕、褲、行縢、草鞋、腰帶 |
+| `BzArmor` | 4096 | 胸甲、袍的肩領、短甲裙 |
+| `BzGear` | 2048 | 頭巾與髮髻、箭箙和背帶、劍鞘 |
+| `BzHeavy` | 2048 | 冑、披膊 |
+| `BzQin` | 2048 | 秦銳士的盆領、長甲裙、護臂、脛甲、額飾 |
+| `BzCav` | 2048 | 重騎兵的長靴、弓囊 |
+| `BzPole`、`BzShield`、`BzCrossbow` | 2048 / 2048 / 1024 | 長戟、長柄戈、矛、長劍共用一張；大盾；輕弩 |
+| `ChariotBox` / `ChariotRun` | 4096 / 2048 | 車輿；軸、輪、輈、衡軛、轡繩 |
+| `Horse` | 4096 | 馬身、鬃、尾（戰馬和披甲戰馬共用） |
+| `HorseTack` | 2048 | 戰馬的挽具與轡頭 |
+| `HorseArmor` / `HorseSaddle` | 4096 / 2048 | 披甲戰馬：面簾、頸甲、當胸、搭後；鞍、鞍韉、轡頭、韁繩、束尾 |
 
 `.blend` 保留原本的程序化材質（磨損、銅鏽、麻布織紋、漆面、縫隙陰影，臉則是人像貼圖），要改質感就改那裡再重烘。
+
+## 低面數版本
+
+`lod/` 裡每個人物、馬各有三級，另外三張臉、髮髻、大盾也有（給換臉、換零件用）。骨架、骨頭名稱、動作、材質和貼圖都和原檔相同，引擎裡依距離切換網格即可。
+
+| | 原檔 | LOD1（中距離） | LOD2（遠） | LOD3（大部隊遠景） |
+|---|--:|--:|--:|--:|
+| 魏武卒 | 240,563 | 55,411 | 14,512 | 5,032 |
+| 戟兵、車兵 | 197,405 | 32,608 | 11,071 | 4,320 |
+| 弩兵、弓兵 | 244,118 | 49,364 | 14,591 | 5,211 |
+| 長戟步兵、盾兵 | 225,837 | 47,858 | 14,171 | 5,080 |
+| 秦國銳士 | 243,667 | 54,855 | 17,143 | 6,009 |
+| 重騎兵 | 215,309 | 45,398 | 14,043 | 5,012 |
+| 戰馬 | 107,264 | 20,213 | 9,197 | 1,739 |
+| 披甲戰馬 | 181,024 | 57,241 | 14,963 | 3,893 |
+| 臉（每張） | 60,951 | 10,359 | 2,741 | 731 |
+
+數字是三角面數，人物含一張臉、不含武器。做法是把釘、繩結等小零件依大小拿掉，其餘用 Decimate 減面；每片甲片至少保留一個薄盒子，LOD3 只留正反兩面。甲片的縫隙、釘、編繩的細節原本就烘在法線和底色貼圖裡，所以遠看差別不大。武器本來就只有一兩千面，沒有另外做。
 
 ## 重新產生
 
@@ -233,6 +267,8 @@ blender -b -P build_bu_zu.py        # 灰綠袍系列六個兵種和它們的武
 blender -b -P build_horse.py
 UNIT=armored blender -b -P build_horse.py    # 披甲戰馬; 馬身貼圖用上面那支烘好的
 blender -b -P build_chariot.py
+blender -b -P make_lod.py           # lod/ 裡的三級低面數版本 (讀上面匯出的 .gltf)
+python pack_shared.py               # 同系列的主檔合併成共用的 .bin; 要在 make_lod.py 之後跑
 blender -b -P assemble_chariot.py   # 組合示範 -> chariot_team.blend (不進版控)
 blender -b -P assemble_cavalry.py   # 組合示範 -> cavalry_team.blend (不進版控)
 ```
@@ -247,10 +283,10 @@ python build_organic.py head hair arm hand boot bracer foot
 
 ## 已知限制
 
-- 三角面數偏高（甲片每片都是實體）。大量士兵同時上場時需要另外做低面數的 LOD，把細節交給法線貼圖。
-- Unity 沒有內建 glb 匯入，要裝 glTFast 套件，或從 `.blend` 另外匯出 FBX。
+- 原檔的三角面數偏高（甲片每片都是實體），適合特寫；部隊上場請用 `lod/` 裡的版本。LOD 是自動減面的，LOD3 近看甲片邊緣會有缺角，只適合遠景。
+- Unity 沒有內建 glTF 匯入，要裝 glTFast 套件，或從 `.blend` 另外匯出 FBX。`.gltf`、`.bin`、`textures/` 要維持相對位置。
 - 貼圖是照 T-pose 烘的，縫隙陰影不會隨姿勢改變。
-- 胸甲和腹甲是兩段硬甲，揮擊時腰扭得大，兩段之間會露出一道縫。
-- 馬甲的當胸、搭後各自整片跟著一根骨頭，奔跑時不會隨腿擺動；馬耳造型簡單。
-- 灰綠袍系列六個主檔各自內嵌同一套貼圖，檔案加起來很大；進引擎後應該共用材質。
+- 身甲的甲片是整片滑動、不會彎，腰彎到極限（深蹲、大幅扭腰）時相鄰兩排會稍微錯開或互相穿過一點。
+- 馬甲的當胸、搭後只有下半截跟著腿擺，幅度是腿的一半；沒有布料模擬。馬耳造型簡單。
+- 貼圖和重複的網格都改成共用後，這個資料夾從 384 MB 降到約 275 MB（含新增的 `lod/` 29 MB）；但 git 歷史裡仍留著先前的 `.glb`，clone 下來的大小不會變小。
 - 臉部貼圖是正面投影，人像原本的光影也在裡面；側臉靠近耳朵的地方是手繪膚色接上去的，被頰甲遮住。
