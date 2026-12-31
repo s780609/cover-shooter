@@ -1,12 +1,15 @@
 """
-戰國 灰綠袍步卒系列 —— 弩兵 / 弓兵 / 長戟步兵 / 盾兵 / 秦國銳士 / 重騎兵
-同一副骨架 (和魏武卒、戟兵相同), 同一套身體與貼圖, 靠換零件組成五個兵種:
+戰國 灰綠袍步卒系列 —— 弩兵 / 弓兵 / 長戟步兵 / 盾兵 / 秦國銳士 / 重騎兵 / 趙國胡服騎射
+同一副骨架 (和魏武卒、戟兵相同), 同一套身體與貼圖, 靠換零件組成七個兵種:
     頭上: Hair (頭巾 + 髮髻)  或  Helmet (冑 + 護頸甲片)
     肩上: Pauldron.L/R (披膊)            背後: Quiver + Quiver_Strap (箭箙)
     秦銳士: QinCollar (盆領) / QinTasset + QinFlap (長甲裙, 取代 Tasset + Flap) / QinBracer / QinGreave / QinBrow (冑額飾)
     重騎兵: CavBoot.L/R (長靴, 取代 Wrap + Foot) / CavBowcase (左腰的弓囊) / Quiver (不用背帶, 掛在腰帶上) / QinBracer
+    趙國胡服騎射 (零件寫在 zhao_parts.py): ZhaoCap (毛邊皮帽) / ZhaoTorso (整片皮甲, 取代 Torso_*) / ZhaoSkirt + ZhaoFlap (袍襬, 取代甲裙)
+                  / CavBoot / QinBracer / Quiver
 執行:  python build_bu_zu.py        (NOBAKE=1 只存 bu_zu.blend)
 輸出:  bu_zu.blend (全部零件都在, 預設顯示長戟步兵) / nu_bing.gltf gong_bing.gltf chang_ji.gltf dun_bing.gltf qin_ruishi.gltf zhong_qibing.gltf
+       zhao_qishe.gltf
        weapons/crossbow_light.gltf bow.gltf long_ji.gltf ge_long.gltf shield.gltf long_sword.gltf spear.gltf
 """
 import soldier_core as core
@@ -656,10 +659,12 @@ strap = [MSH @ (Vector((-0.11, 0.215, SC.z + BK + 0.002))), MSH @ Vector((-0.06,
          MSH @ Vector((0.07, 0.215, 0.012)), MSH @ Vector((0.13, 0.215, SC.z + BK + 0.002))]         # 套前臂的皮帶
 ribbon(P, strap, [MSH.to_3x3() @ Vector((0, 0, -1))] * 5, 0.036, 0.004, 'leather')
 
+exec(open(os.path.join(OUT_DIR, 'zhao_parts.py'), encoding='utf-8').read())       # 趙國胡服騎射的零件 (Zhao*)
+
 # ----------------------------------------------------------------------------
 # 兵種組成
 # ----------------------------------------------------------------------------
-OPTIONAL = ('Hair', 'Helmet', 'Pauldron', 'Quiver', 'Qin', 'Cav')
+OPTIONAL = ('Hair', 'Helmet', 'Pauldron', 'Quiver', 'Qin', 'Cav', 'Zhao')
 WEAPONS = ('Long_Ji', 'Ge_Long', 'Long_Sword', 'Spear', 'Crossbow', 'Bow', 'Shield', 'Sword')
 UNITS = {
     'nu_bing': dict(prefix='NuBing', parts=('Hair', 'Quiver'), weapons=('Crossbow',), ready=pose_nu),
@@ -669,6 +674,8 @@ UNITS = {
     'qin_ruishi': dict(prefix='QinRuishi', parts=('Helmet', 'Pauldron', 'Qin'), minus=('Tasset', 'Flap'), weapons=('Long_Sword',), ready=pose_sword),
     'zhong_qibing': dict(prefix='ZhongQibing', parts=('Helmet', 'Pauldron', 'QinBracer', 'Cav', 'Quiver'), minus=('Quiver_Strap', 'Foot', 'Wrap'),
                          weapons=('Spear',), ready=pose_pole),
+    'zhao_qishe': dict(prefix='ZhaoQishe', parts=('Zhao', 'QinBracer', 'CavBoot', 'Quiver'),
+                       minus=('Torso', 'Tasset', 'Flap', 'Quiver_Strap', 'Foot', 'Wrap'), weapons=('Bow',), ready=pose_bow),
 }
 
 
@@ -721,6 +728,11 @@ def unit_actions(u):
         make_action('Strike_Spear', [(1, ready), (10, wind), (15, hit), (20, hit), (32, ready)])
     elif u == 'gong_bing':
         make_action('Aim_Bow', [(1, ready), (14, pose_bow(True)), (30, pose_bow(True))])
+    elif u == 'zhao_qishe':
+        make_action('Aim_Bow', [(1, ready), (14, pose_bow(True)), (30, pose_bow(True))])
+        ride, aim = pose_ride_bow(), pose_ride_bow(True)
+        make_action('Ride', [(1, ride)])                                                   # 騎姿: 左手提弓, 右手執韁
+        make_action('Ride_Aim_Bow', [(1, ride), (14, aim), (30, aim)])                     # 騎射: 放開韁繩, 轉向左前方開弓
     core.arm.animation_data.action = bpy.data.actions['Stand_Ready']
 
 
@@ -730,6 +742,8 @@ unit_actions(SHOW)
 for _u, _spec in UNITS.items():                 # .blend 裡另存每個兵種的站姿, 方便切換檢視
     make_action('Ready_' + _u, [(1, _spec['ready']())])
 make_action('Ride_Preview', [(1, pose_ride())])
+make_action('Ride_Bow_Preview', [(1, pose_ride_bow())])
+make_action('Ride_Aim_Preview', [(1, pose_ride_bow(True))])
 core.arm.animation_data.action = bpy.data.actions['Stand_Ready']
 
 
@@ -759,10 +773,11 @@ def shade_bz():
     shade('boot_l', var=0.30, nscale=30, bump=0.50, bscale=420, rvar=0.16, dirt=0.35, mud=0.55, ao=0.7, edge=((0.24, 0.14, 0.08), 0.4))
     shade('case_l', var=0.30, nscale=30, bump=0.45, bscale=320, rvar=0.18, bevel=0.0015, dirt=0.30, ao=0.7, edge=((0.30, 0.18, 0.10), 0.5))
     shade('plank', var=0.30, nscale=8, bump=0.5, bscale=260, rvar=0.10, dirt=0.40, ao=0.7, stretch=(1.0, 0.10, 1.0))
+    shade_zhao()
 
 
 core.BAKE_ALT = OPTIONAL + WEAPONS
-core.BAKE_HIDE = {'BzQin': ('Tasset', 'Flap'), 'BzCav': ('Foot', 'Wrap')}
+core.BAKE_HIDE = {'BzQin': ('Tasset', 'Flap'), 'BzCav': ('Foot', 'Wrap'), 'BzZhao': ('Torso', 'Tasset', 'Flap')}
 set_atlas({
     'BzBody': (2048, ('UpperArm', 'Forearm', 'Hand', 'Fingers', 'Thumb', 'Thigh', 'Shin', 'Wrap', 'Foot', 'Hips_Belt')),
     'BzArmor': (4096, ('Torso', 'Tasset', 'Flap')),
@@ -770,6 +785,7 @@ set_atlas({
     'BzHeavy': (2048, ('Helmet', 'Pauldron')),
     'BzQin': (2048, ('Qin',)),
     'BzCav': (2048, ('Cav',)),
+    'BzZhao': (4096, ('Zhao',)),
     'BzPole': (2048, ('Long_Ji', 'Ge_Long', 'Long_Sword', 'Spear')),
     'BzShield': (2048, ('Shield',)),
     'BzCrossbow': (1024, ('Crossbow',)),

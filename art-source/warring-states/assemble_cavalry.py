@@ -1,11 +1,14 @@
-"""把重騎兵放到披甲戰馬上 (檢查坐姿與對位, 也是引擎裡組裝方式的示範)。
-用法: [HACT=Idle|Walk|Gallop] [RACT=Ride|Ride_Thrust] [FRAME=1] python assemble_cavalry.py   ->  cavalry_team.blend
-對位規則: 騎兵骨架的原點放到馬骨架的 saddle 骨頭上並跟著它轉; 馬的 rein 骨 (韁繩末端) 移到騎兵的 prop.L (左手握點)。"""
+"""把騎兵放到馬上 (檢查坐姿與對位, 也是引擎裡組裝方式的示範)。
+用法: [HACT=Idle|Walk|Gallop] [RACT=Ride|Ride_Thrust] [FRAME=1] python assemble_cavalry.py   ->  cavalry_team.blend      (重騎兵 + 披甲戰馬)
+      TEAM=zhao [RACT=Ride|Ride_Aim_Bow] ... python assemble_cavalry.py                        ->  zhao_team.blend         (趙國胡服騎射 + 戰馬)
+對位規則: 騎兵骨架的原點放到馬骨架的 saddle 骨頭上並跟著它轉; 馬的 rein 骨 (韁繩末端) 移到騎兵執韁那隻手的握點
+          (重騎兵 prop.L; 胡服騎射左手拿弓, 用 prop.R; 開弓的動作 Ride_Aim_Bow 放開韁繩, rein 留在鞍前不動)。"""
 import bpy, os
 from mathutils import Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HACT, RACT, FRAME = os.environ.get('HACT', 'Idle'), os.environ.get('RACT', 'Ride'), int(os.environ.get('FRAME', '1'))
+ZHAO = os.environ.get('TEAM') == 'zhao'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
@@ -31,18 +34,26 @@ def load(path, action, hide=(), face=None):
     return arm
 
 
-horse = load('renders/_full_horse_armored.glb', HACT, hide=('Mane',))
-rider = load('renders/_full_zhong_qibing.glb', RACT, hide=('Sword',) if False else (), face=os.environ.get('FACE', 'A'))
+if ZHAO:
+    horse = load('renders/_full_horse_riding.glb', HACT)
+    rider = load('renders/_full_zhao_qishe.glb', RACT, face=os.environ.get('FACE', 'A'))
+    REIN_HAND = None if RACT == 'Ride_Aim_Bow' else 'prop.R'
+else:
+    horse = load('renders/_full_horse_armored.glb', HACT, hide=('Mane',))
+    rider = load('renders/_full_zhong_qibing.glb', RACT, face=os.environ.get('FACE', 'A'))
+    REIN_HAND = 'prop.L'
 bpy.context.scene.frame_set(FRAME)
 bpy.context.view_layer.update()
 sb = horse.pose.bones['saddle']
 rider.matrix_world = horse.matrix_world @ sb.matrix @ sb.bone.matrix_local.inverted() @ Matrix.Translation(sb.bone.head_local)
 bpy.context.view_layer.update()
-hand = rider.matrix_world @ rider.pose.bones['prop.L'].head
-rb = horse.pose.bones['rein']
-M = rb.matrix.copy()
-M.translation = horse.matrix_world.inverted() @ hand
-rb.matrix = M
-bpy.context.view_layer.update()
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'cavalry_team.blend'))
-print('saved cavalry_team.blend')
+if REIN_HAND:
+    hand = rider.matrix_world @ rider.pose.bones[REIN_HAND].head
+    rb = horse.pose.bones['rein']
+    M = rb.matrix.copy()
+    M.translation = horse.matrix_world.inverted() @ hand
+    rb.matrix = M
+    bpy.context.view_layer.update()
+OUT = 'zhao_team.blend' if ZHAO else 'cavalry_team.blend'
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, OUT))
+print('saved', OUT)

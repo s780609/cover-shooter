@@ -12,6 +12,8 @@
 UNIT=armored python build_horse.py  ->  horse_armored.blend / horse_armored.gltf  (重騎兵的披甲戰馬; 馬甲與鞍具寫在 horse_barding.py)
     同一匹馬身和貼圖, 多兩根骨頭: saddle (騎者的坐點) / rein (韁繩末端, 有騎者時移到他的左手)
     部件: Chamfron (面簾) / Crinet (頸甲) / Peytral (當胸) / Crupper (搭後) / Saddle (鞍與鞍韉) / Tack (轡頭、肚帶) / Reins (韁繩) / WrapTail (束尾)
+UNIT=riding python build_horse.py  ->  horse_riding.blend / horse_riding.gltf  (趙國胡服騎射的戰馬: 不披甲, 留著鬃毛)
+    骨頭同披甲戰馬 (saddle、rein); 部件: Saddle (鞍與鞍韉) / Tack (轡頭、肚帶、攀胸、鞧帶、銅泡與垂飾) / Reins (韁繩) / WrapTail (束尾)
 """
 import soldier_core as core
 from soldier_core import *
@@ -19,6 +21,8 @@ from soldier_core import _finish
 import horse_sdf as H
 
 ARMORED = os.environ.get('UNIT') == 'armored'    # UNIT=armored: 重騎兵的披甲戰馬 (同一匹馬身, 換成面簾、頸甲、當胸、搭後與鞍)
+RIDING = os.environ.get('UNIT') == 'riding'      # UNIT=riding: 趙國胡服騎射的戰馬 (同一匹馬身, 不披甲: 鞍、鞍韉、攀胸、鞧帶)
+SADDLED = ARMORED or RIDING
 
 J = {k: Vector(v) for k, v in H.J.items()}
 BONES.clear()
@@ -193,7 +197,7 @@ for k in range(150):
 # ----------------------------------------------------------------------------
 # 鞍轡 (貼著馬身的皮帶, 用同一套權重蒙皮)
 # ----------------------------------------------------------------------------
-if not ARMORED:
+if not SADDLED:
     P = part('Harness', group='Gear', wfn=horse_w)
     # 鞍墊 (氈)
     NY, NT_ = 15, 25
@@ -274,7 +278,7 @@ strap(P, ([bb[0][10], fr[0][0], nb[0][20]], [bb[1][10], fr[1][0], nb[1][20]]), 0
 MF = frame(fr[0][0] + fr[1][0] * 0.004, fr[1][0])
 loft(P, [(0, 0, 0, 0.034, 0.034), (0, 0, 0.006, 0.032, 0.032), (0, 0, 0.012, 0.016, 0.016), (0, 0, 0.014, 0.004, 0.004)], 'bronze', seg=14, M=MF)
 
-if not ARMORED:
+if not SADDLED:
     # 轡繩: 銜環 -> 衡上的環 (衡在鬐甲前的頸根上方; 位置與 build_chariot.py 的 YOKE_* / HORSE_Y 一致)
     P = part('Reins', group='Gear', wfn=rein_w)
     YOKE = Vector((0, -0.40, 1.615))
@@ -296,7 +300,7 @@ else:
 # ----------------------------------------------------------------------------
 # 骨架 / 動作
 # ----------------------------------------------------------------------------
-build_rig('HorseArmored' if ARMORED else 'Horse')
+build_rig('HorseArmored' if ARMORED else 'HorseRiding' if RIDING else 'Horse')
 core.arm.animation_data_create()
 
 
@@ -361,7 +365,7 @@ def shade_horse():
     shade('h_leather', var=0.30, nscale=40, bump=0.45, bscale=320, rvar=0.18, bevel=0.0012, ao=0.6, edge=((0.22, 0.12, 0.06), 0.5))
     shade('pad', var=0.22, nscale=25, bump=1.0, bscale=900, rvar=0.03, dirt=0.40, ao=0.6, weave=200)
     shade('h_eye', var=0.0, nscale=10, bump=0.0, bscale=10, rvar=0.0)
-    if ARMORED:
+    if SADDLED:
         shade_barding()
 
 
@@ -371,6 +375,11 @@ if ARMORED:
         'Horse': (4096, ('Horse', 'Mane', 'Tail')),          # 馬身貼圖和 horse.gltf 共用
         'HorseArmor': (4096, ('Chamfron', 'Crinet', 'Peytral', 'Crupper')),
         'HorseSaddle': (2048, ('Tack', 'Saddle', 'Reins', 'WrapTail')),
+    }, heads=False)
+elif RIDING:
+    set_atlas({
+        'Horse': (4096, ('Horse', 'Mane', 'Tail')),          # 馬身貼圖和 horse.gltf 共用
+        'HorseRide': (2048, ('Tack', 'Saddle', 'Reins', 'WrapTail')),
     }, heads=False)
 else:
     set_atlas({
@@ -386,5 +395,7 @@ def hide_mane():
 if __name__ == '__main__':
     if ARMORED:
         finish('horse_armored', ('Mane',), [], export_heads=False, shade_extra=shade_horse, cached=('Horse',), pre_save=hide_mane)
+    elif RIDING:
+        finish('horse_riding', (), [], export_heads=False, shade_extra=shade_horse, cached=('Horse',))
     else:
         finish('horse', (), [], export_heads=False, shade_extra=shade_horse)

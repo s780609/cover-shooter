@@ -10,7 +10,7 @@ import bpy, bmesh, sys, os, json, math, shutil, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LODS = {1: dict(ratio=0.17, small=0.012), 2: dict(ratio=0.045, small=0.040), 3: dict(ratio=0.012, small=0.060, flat=True, imin=2, thin=0.10, ofloor=120)}
-DEFAULT = ['wei_wuzu', 'ji_bing', 'che_bing', 'nu_bing', 'gong_bing', 'chang_ji', 'dun_bing', 'qin_ruishi', 'zhong_qibing', 'horse', 'horse_armored',
+DEFAULT = ['wei_wuzu', 'ji_bing', 'che_bing', 'nu_bing', 'gong_bing', 'chang_ji', 'dun_bing', 'qin_ruishi', 'zhong_qibing', 'zhao_qishe', 'horse', 'horse_armored', 'horse_riding',
            'heads/head_a', 'heads/head_b', 'heads/head_c', 'parts/hair_topknot', 'weapons/shield']
 KEEP_SMALL = ('Head_', 'Hand', 'Fingers', 'Thumb', 'Foot', 'Plume')     # 眼球、手指等小零件要留著的物件
 KEEP_THIN = ('Head_', 'Hair', 'Mane', 'Tail', 'Plume')                  # 一束束的毛髮不算細繩
